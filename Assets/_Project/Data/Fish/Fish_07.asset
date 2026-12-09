@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 412125cb8aee77d4e827fac2780ee669, type: 3}
+  m_Name: Fish_07
+  m_EditorClassIdentifier: 
+  id: fish_07
+  displayName: "C\xE1 ch\xE9p"
+  icon: {fileID: 21300000, guid: dd34f51fa0385794e9a9bb8b79a74d2e, type: 3}
+  description: 
+  difficulty: 33
+  movement: 1
+  rarity: 0
+  spawnWeight: 20
+  sellPrice: 58

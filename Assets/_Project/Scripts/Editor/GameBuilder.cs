@@ -1,0 +1,853 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FishingGame.Core;
+using FishingGame.Data;
+using FishingGame.Equipment;
+using FishingGame.Events;
+using FishingGame.Fishing;
+using FishingGame.Stats;
+using FishingGame.UI;
+using FishingGame.World;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+using UnityEngine.UI;
+
+namespace FishingGame.EditorTools
+{
+    /// <summary>
+    /// Dựng toàn bộ game từ dữ liệu xuất bởi Tools/MapBuilder:
+    ///  - cắt tileset thành sprite + Tile asset (chỉ những ô map dùng)
+    ///  - prefab cây/bụi (Prefabs/World/Objects) và prefab map (Prefabs/World/Maps)
+    ///  - dữ liệu cá, đồ câu, sự kiện mẫu
+    ///  - scene Scenes/Game.unity đã nối sẵn mọi thứ
+    /// Menu: FishingGame > ...  Dòng lệnh: -executeMethod FishingGame.EditorTools.GameBuilder.CommandLineBuild
+    /// </summary>
+    public static class GameBuilder
+    {
+        const string Root = "Assets/_Project";
+        const string Tilesets = Root + "/Art/Tilesets";
+        const string TilesDir = Root + "/Art/Tiles";
+        const string ObjSprites = Root + "/Art/Sprites/World";
+        const string MapsJson = Root + "/Data/Maps";
+        const string ObjPrefabs = Root + "/Prefabs/World/Objects";
+        const string MapPrefabs = Root + "/Prefabs/World/Maps";
+        const string ScenePath = Root + "/Scenes/Game.unity";
+        const string Character = "ngu_dan";
+        const int TS = 16;
+
+        // ------------------------------------------------------------------ menu
+        [MenuItem("FishingGame/1. Import TMP Essentials")]
+        public static void ImportTMP()
+        {
+            if (File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset")) { Debug.Log("[GameBuilder] TMP Essentials đã có"); return; }
+            AssetDatabase.ImportPackage("Packages/com.unity.textmeshpro/Package Resources/TMP Essential Resources.unitypackage", false);
+            AssetDatabase.Refresh();
+            Debug.Log("[GameBuilder] Đã import TMP Essentials");
+        }
+
+        /// <summary>true = dựng lại prefab map từ JSON (mất chỉnh sửa tay). false = giữ prefab map đã có.</summary>
+        static bool _forceMaps;
+
+        [MenuItem("FishingGame/2. Build Everything (giữ map đã sửa tay)")]
+        public static void BuildEverything() { _forceMaps = false; Build(); }
+
+        [MenuItem("FishingGame/2b. Dựng lại TẤT CẢ map từ JSON (mất chỉnh sửa tay)")]
+        public static void RebuildMapsFromJson()
+        {
+            if (!EditorUtility.DisplayDialog("Dựng lại map", "Tất cả chỉnh sửa tay trong prefab map sẽ bị ghi đè. Tiếp tục?", "Dựng lại", "Huỷ")) return;
+            _forceMaps = true; Build();
+        }
+
+        public static void CommandLineRebuildMaps() { _forceMaps = true; Build(); }
+
+        static void Build()
+        {
+            var maps = LoadMaps();
+            ImportTilesets(maps);
+            ImportSprites();
+            var tiles = BuildTiles(maps);
+            var objPrefabs = BuildObjectPrefabs();
+            var mapPrefabs = BuildMapPrefabs(maps, tiles, objPrefabs);
+            var data = BuildData();
+            BuildScene(mapPrefabs, data);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameBuilder] Xong: prefab map, prefab cây, scene Game.unity");
+        }
+
+        [MenuItem("FishingGame/3. Build Windows (.exe)")]
+        public static void BuildWindows()
+        {
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            PlayerSettings.productName = "Fishing Game";
+            PlayerSettings.companyName = "School Project";
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/Windows/FishingGame.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            });
+            Debug.Log($"[GameBuilder] Build: {report.summary.result}, {report.summary.totalErrors} lỗi");
+            if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+
+        public static void CommandLineBuild()
+        {
+            BuildEverything();
+            BuildWindows();
+        }
+
+        /// <summary>Chụp ảnh từng prefab map (đã dựng trong Unity) ra Logs/Shots để kiểm tra.</summary>
+        [MenuItem("FishingGame/4. Chụp ảnh các map")]
+        public static void CaptureMaps()
+        {
+            Directory.CreateDirectory("Logs/Shots");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            foreach (var path in Directory.GetFiles(MapPrefabs, "*.prefab"))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path.Replace('\\', '/'));
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                var data = inst.GetComponent<MapView>().Data;
+                var camGo = new GameObject("ShotCam");
+                SceneManager.MoveGameObjectToScene(camGo, scene);
+                var cam = camGo.AddComponent<Camera>();
+                cam.orthographic = true;
+                cam.orthographicSize = data.height * 0.5f;
+                cam.transform.position = new Vector3(data.width * 0.5f, data.height * 0.5f, -10);
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+                cam.transparencySortMode = TransparencySortMode.CustomAxis;
+                cam.transparencySortAxis = new Vector3(0, 1, 0);
+                int w = data.width * 16, h = data.height * 16;
+                cam.aspect = (float)w / h;
+                var rt = new RenderTexture(w, h, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes($"Logs/Shots/{data.id}.png", tex.EncodeToPNG());
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(inst);
+            }
+            EditorSceneManager.CloseScene(scene, true);
+            Debug.Log("[GameBuilder] Đã chụp ảnh map vào Logs/Shots");
+        }
+
+        public static void CheckScene()
+        {
+            EditorSceneManager.OpenScene(Root + "/Scenes/Game.unity");
+            var mm = Object.FindObjectOfType<MapManager>();
+            var so = new SerializedObject(mm);
+            var arr = so.FindProperty("mapPrefabs");
+            Debug.Log("[Check] mapPrefabs=" + arr.arraySize);
+            for (int i = 0; i < arr.arraySize; i++)
+            {
+                var v = arr.GetArrayElementAtIndex(i).objectReferenceValue as MapView;
+                Debug.Log("[Check] " + i + " " + (v == null ? "NULL" : v.Id));
+            }
+        }
+
+        public static void CommandLineBuildAndCapture()
+        {
+            BuildEverything();
+            CaptureMaps();
+            BuildWindows();
+        }
+
+        // ------------------------------------------------------------------ dữ liệu map
+        class MapEntry { public TextAsset file; public MapData data; }
+
+        static List<MapEntry> LoadMaps()
+        {
+            var list = new List<MapEntry>();
+            foreach (var guid in AssetDatabase.FindAssets("t:TextAsset", new[] { MapsJson }))
+            {
+                var file = AssetDatabase.LoadAssetAtPath<TextAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                if (file == null || !AssetDatabase.GetAssetPath(file).EndsWith(".json")) continue;
+                list.Add(new MapEntry { file = file, data = JsonUtility.FromJson<MapData>(file.text) });
+            }
+            return list;
+        }
+
+        static string SheetPath(string sheet) => $"{Tilesets}/{sheet}.png";
+        static string TileName(string sheet, int index) => $"{sheet}_{index}";
+
+        static (int w, int h) PngSize(string path)
+        {
+            var b = File.ReadAllBytes(path);
+            int Read(int o) => (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
+            return (Read(16), Read(20));
+        }
+
+        static TextureImporter PixelImporter(string path, SpriteImportMode mode)
+        {
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = mode;
+            imp.spritePixelsPerUnit = TS;
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.mipmapEnabled = false;
+            imp.alphaIsTransparency = true;
+            imp.maxTextureSize = 4096;
+            imp.npotScale = TextureImporterNPOTScale.None;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            return imp;
+        }
+
+        /// <summary>Cắt mỗi tileset thành sprite 16x16, chỉ những ô các map đang dùng.</summary>
+        static void ImportTilesets(List<MapEntry> maps)
+        {
+            var first = maps[0].data;
+            for (int s = 0; s < first.sheets.Length; s++)
+            {
+                string sheet = first.sheets[s];
+                int cols = first.sheetColumns[s];
+                var used = new SortedSet<int>();
+                foreach (var m in maps)
+                    foreach (var layer in m.data.layers)
+                        foreach (int id in layer.tiles)
+                            if (id >= 0 && id / 10000 == s) used.Add(id % 10000);
+
+                string path = SheetPath(sheet);
+                var (_, texH) = PngSize(path);
+                var imp = PixelImporter(path, SpriteImportMode.Multiple);
+#pragma warning disable 618
+                imp.spritesheet = used.Select(i => new SpriteMetaData
+                {
+                    name = TileName(sheet, i),
+                    rect = new Rect(i % cols * TS, texH - (i / cols + 1) * TS, TS, TS),
+                    alignment = (int)SpriteAlignment.Center,
+                    pivot = new Vector2(0.5f, 0.5f)
+                }).ToArray();
+#pragma warning restore 618
+                imp.SaveAndReimport();
+            }
+        }
+
+        static void ImportSprites()
+        {
+            // cây/bụi: pivot ở đáy giữa để sắp xếp theo gốc cây
+            foreach (var path in Directory.GetFiles(ObjSprites, "*.png"))
+            {
+                var imp = PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single);
+                var st = new TextureImporterSettings();
+                imp.ReadTextureSettings(st);
+                st.spriteAlignment = (int)SpriteAlignment.Custom;
+                imp.SetTextureSettings(st);
+                imp.spritePivot = new Vector2(0.5f, 0f);
+                imp.SaveAndReimport();
+            }
+
+            // nhân vật: sheet đi bộ 4x4 ô 24x40 (hàng: xuống, phải, lên, trái)
+            foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/Characters/x1", "*_walk.png"))
+            {
+                string p = path.Replace('\\', '/');
+                string name = Path.GetFileNameWithoutExtension(p);
+                var imp = PixelImporter(p, SpriteImportMode.Multiple);
+                var metas = new List<SpriteMetaData>();
+                for (int row = 0; row < 4; row++)
+                    for (int col = 0; col < 4; col++)
+                        metas.Add(new SpriteMetaData
+                        {
+                            name = $"{name}_{row * 4 + col}",
+                            rect = new Rect(col * 24, 160 - (row + 1) * 40, 24, 40),
+                            alignment = (int)SpriteAlignment.Custom,
+                            pivot = new Vector2(0.5f, 2f / 40f)
+                        });
+#pragma warning disable 618
+                imp.spritesheet = metas.ToArray();
+#pragma warning restore 618
+                imp.SaveAndReimport();
+            }
+
+            // nhân vật: sheet câu cá 9 cột x 2 hàng, ô 48x48 (hàng 1 quay phải, hàng 2 quay trái)
+            foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/Characters/x1", "*_fishing.png"))
+            {
+                string p = path.Replace('\\', '/');
+                string name = Path.GetFileNameWithoutExtension(p);
+                var imp = PixelImporter(p, SpriteImportMode.Multiple);
+                var metas = new List<SpriteMetaData>();
+                for (int row = 0; row < 2; row++)
+                    for (int col = 0; col < 9; col++)
+                        metas.Add(new SpriteMetaData
+                        {
+                            name = $"{name}_{row * 9 + col}",
+                            rect = new Rect(col * 48, 96 - (row + 1) * 48, 48, 48),
+                            alignment = (int)SpriteAlignment.Custom,
+                            pivot = new Vector2(0.5f, 3f / 48f)
+                        });
+#pragma warning disable 618
+                imp.spritesheet = metas.ToArray();
+#pragma warning restore 618
+                imp.SaveAndReimport();
+            }
+
+            foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/Fish", "*.png"))
+                PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single).SaveAndReimport();
+
+            // UI pixel-art: 1 pixel ảnh = 3 đơn vị canvas, có viền 9-slice
+            var borders = new Dictionary<string, int>
+            {
+                ["panel_parchment"] = 10, ["panel_dark"] = 6, ["button"] = 6,
+                ["track_frame"] = 6, ["catch_bar"] = 4, ["progress_frame"] = 3,
+                ["water_gradient"] = 0, ["divider"] = 0,
+            };
+            foreach (var kv in borders)
+            {
+                string p = $"{Root}/Art/UI/{kv.Key}.png";
+                if (!File.Exists(p)) continue;
+                var imp = PixelImporter(p, SpriteImportMode.Single);
+                imp.spritePixelsPerUnit = 100f / 3f;
+                imp.spriteBorder = new Vector4(kv.Value, kv.Value, kv.Value, kv.Value);
+                imp.SaveAndReimport();
+            }
+            PixelImporter(Root + "/Art/UI/white.png", SpriteImportMode.Single).SaveAndReimport();
+        }
+
+        static Dictionary<int, Tile> BuildTiles(List<MapEntry> maps)
+        {
+            var first = maps[0].data;
+            var result = new Dictionary<int, Tile>();
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                for (int s = 0; s < first.sheets.Length; s++)
+                {
+                    string sheet = first.sheets[s];
+                    string dir = $"{TilesDir}/{sheet}";
+                    Directory.CreateDirectory(dir);
+                    var sprites = AssetDatabase.LoadAllAssetsAtPath(SheetPath(sheet)).OfType<Sprite>()
+                        .ToDictionary(sp => sp.name);
+                    foreach (var kv in sprites)
+                    {
+                        int index = int.Parse(kv.Key.Substring(sheet.Length + 1));
+                        string path = $"{dir}/{kv.Key}.asset";
+                        var tile = AssetDatabase.LoadAssetAtPath<Tile>(path);
+                        if (tile == null)
+                        {
+                            tile = ScriptableObject.CreateInstance<Tile>();
+                            tile.sprite = kv.Value;
+                            tile.colliderType = Tile.ColliderType.None;
+                            AssetDatabase.CreateAsset(tile, path);
+                        }
+                        else
+                        {
+                            tile.sprite = kv.Value;
+                            EditorUtility.SetDirty(tile);
+                        }
+                        result[s * 10000 + index] = tile;
+                    }
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            AssetDatabase.SaveAssets();
+            // nạp lại sau StopAssetEditing để có tham chiếu ổn định
+            var stable = new Dictionary<int, Tile>();
+            foreach (var kv in result)
+                stable[kv.Key] = AssetDatabase.LoadAssetAtPath<Tile>(AssetDatabase.GetAssetPath(kv.Value)) ?? kv.Value;
+            return stable;
+        }
+
+        // ------------------------------------------------------------------ prefab
+        static Dictionary<string, GameObject> BuildObjectPrefabs()
+        {
+            Directory.CreateDirectory(ObjPrefabs);
+            var result = new Dictionary<string, GameObject>();
+            foreach (var path in Directory.GetFiles(ObjSprites, "*.png"))
+            {
+                string p = path.Replace('\\', '/');
+                string name = Path.GetFileNameWithoutExtension(p);
+                var go = new GameObject(name);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(p);
+                sr.spriteSortPoint = SpriteSortPoint.Pivot;
+                result[name] = PrefabUtility.SaveAsPrefabAsset(go, $"{ObjPrefabs}/{name}.prefab");
+                Object.DestroyImmediate(go);
+            }
+            return result;
+        }
+
+        static Tilemap MarkerTilemap(Transform parent, string name, int order, TileBase tile, int[] flags, MapData m)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var tm = go.AddComponent<Tilemap>();
+            go.AddComponent<TilemapRenderer>().sortingOrder = order;
+            var pos = new List<Vector3Int>();
+            var arr = new List<TileBase>();
+            for (int i = 0; i < flags.Length; i++)
+            {
+                if (flags[i] == 0) continue;
+                pos.Add(new Vector3Int(i % m.width, m.height - 1 - i / m.width, 0));
+                arr.Add(tile);
+            }
+            tm.SetTiles(pos.ToArray(), arr.ToArray());
+            return tm;
+        }
+
+        static Tile MakeMarker(string file, Color color)
+        {
+            string path = $"{TilesDir}/{file}.asset";
+            var t = AssetDatabase.LoadAssetAtPath<Tile>(path);
+            if (t == null) { t = ScriptableObject.CreateInstance<Tile>(); AssetDatabase.CreateAsset(t, path); }
+            var sp = White;
+            t.sprite = sp; t.color = color;
+            float k = sp != null ? 1f / sp.bounds.size.x : 1f;   // phủ đúng 1 ô
+            t.transform = Matrix4x4.Scale(new Vector3(k, k, 1));
+            EditorUtility.SetDirty(t);
+            return t;
+        }
+        static Tile CollisionMarker => MakeMarker("Marker_Collision", new Color(1f, 0.15f, 0.15f, 0.30f));
+        static Tile WaterMarker => MakeMarker("Marker_Water", new Color(0.2f, 0.5f, 1f, 0.30f));
+
+        static readonly (string name, int order)[] Layers =
+            { ("Ground", -30), ("Ground2", -20), ("Decor", -10), ("Front", 20) };
+
+        static List<MapView> BuildMapPrefabs(List<MapEntry> maps, Dictionary<int, Tile> tiles,
+                                            Dictionary<string, GameObject> objects)
+        {
+            Directory.CreateDirectory(MapPrefabs);
+            var result = new List<MapView>();
+            foreach (var entry in maps)
+            {
+                var m = entry.data;
+                string prefabPath = $"{MapPrefabs}/Map_{m.id}.prefab";
+                var old = File.Exists(prefabPath) ? AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) : null;
+                var oldView = old != null ? old.GetComponent<MapView>() : null;
+                if (!_forceMaps && oldView != null && !string.IsNullOrEmpty(oldView.Id))
+                {
+                    result.Add(oldView);   // giữ nguyên bản đã sửa tay
+                    continue;
+                }
+                var root = new GameObject("Map_" + m.id);
+                root.AddComponent<Grid>().cellSize = Vector3.one;
+                var view = root.AddComponent<MapView>();
+
+                for (int l = 0; l < Layers.Length && l < m.layers.Length; l++)
+                {
+                    var go = new GameObject(Layers[l].name);
+                    go.transform.SetParent(root.transform, false);
+                    var tm = go.AddComponent<Tilemap>();
+                    go.AddComponent<TilemapRenderer>().sortingOrder = Layers[l].order;
+                    var ids = m.layers[l].tiles;
+                    var pos = new List<Vector3Int>();
+                    var arr = new List<TileBase>();
+                    for (int i = 0; i < ids.Length; i++)
+                    {
+                        if (ids[i] < 0 || !tiles.TryGetValue(ids[i], out var t)) continue;
+                        pos.Add(new Vector3Int(i % m.width, m.height - 1 - i / m.width, 0));
+                        arr.Add(t);
+                    }
+                    tm.SetTiles(pos.ToArray(), arr.ToArray());
+                    tm.CompressBounds();
+                }
+
+                var objRoot = new GameObject("Objects");
+                objRoot.transform.SetParent(root.transform, false);
+                if (m.objects != null)
+                    foreach (var o in m.objects)
+                    {
+                        if (!objects.TryGetValue(o.prefab, out var prefab)) continue;
+                        var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, objRoot.transform);
+                        // gốc cây (đáy giữa khung) trong toạ độ map: hàng 0 ở trên cùng
+                        inst.transform.localPosition = new Vector3(o.x + o.w * 0.5f, m.height - (o.y + o.h), 0f);
+                    }
+
+                // --- lớp va chạm / nước (tilemap đánh dấu, sửa tay được)
+                var colTm = MarkerTilemap(root.transform, "Collision", 50, CollisionMarker, m.collision, m);
+                var watTm = MarkerTilemap(root.transform, "Water", 49, WaterMarker, m.water, m);
+
+                // --- cổng chuyển map + điểm xuất hiện
+                var portalsRoot = new GameObject("Portals").transform;
+                portalsRoot.SetParent(root.transform, false);
+                if (m.portals != null)
+                    foreach (var p in m.portals)
+                    {
+                        var g = new GameObject("Portal_" + p.target);
+                        g.transform.SetParent(portalsRoot, false);
+                        g.transform.localPosition = new Vector3(p.x, m.height - (p.y + p.h), 0);
+                        var z = g.AddComponent<MapPortalZone>();
+                        z.target = p.target; z.spawn = p.spawn; z.size = new Vector2Int(p.w, p.h);
+                    }
+                var spawnsRoot = new GameObject("Spawns").transform;
+                spawnsRoot.SetParent(root.transform, false);
+                if (m.spawns != null)
+                    foreach (var sp in m.spawns)
+                    {
+                        var g = new GameObject(sp.name);
+                        g.transform.SetParent(spawnsRoot, false);
+                        g.transform.localPosition = new Vector3(sp.x + 0.5f, m.height - sp.y - 0.5f, 0);
+                    }
+                view.Setup(m.id, m.name, m.width, m.height, colTm, watTm, portalsRoot, spawnsRoot);
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                Object.DestroyImmediate(root);
+                result.Add(saved.GetComponent<MapView>());
+            }
+            return result;
+        }
+
+        // ------------------------------------------------------------------ dữ liệu game mẫu
+        class GameData
+        {
+            public List<FishData> fish = new();
+            public List<EquipmentData> equipment = new();
+            public List<FishingEventData> events = new();
+        }
+
+        static readonly string[] FishNames =
+        {
+            "Cá cơm", "Cá trích", "Cá thu", "Cá ngừ", "Cá hồi", "Cá mòi", "Cá chép", "Cá rô", "Cá trê", "Cá lóc",
+            "Cá bơn", "Cá đuối", "Cá mú", "Cá hồng", "Cá chim", "Cá nục", "Cá bống", "Cá kèo", "Cá chạch", "Cá chình",
+            "Cá kiếm", "Cá mập con", "Cá nóc", "Cá ngựa", "Cá mặt trăng", "Cá vàng", "Cá rồng", "Cá huyền thoại", "Cá ma", "Cá thần"
+        };
+
+        static T Asset<T>(string path) where T : ScriptableObject
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (a != null) return a;
+            a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
+        }
+
+        static GameData BuildData()
+        {
+            var d = new GameData();
+            Directory.CreateDirectory(Root + "/Data/Fish");
+            Directory.CreateDirectory(Root + "/Data/Equipment");
+            Directory.CreateDirectory(Root + "/Data/Events");
+
+            var moves = (FishMovement[])System.Enum.GetValues(typeof(FishMovement));
+            for (int i = 0; i < 30; i++)
+            {
+                var f = Asset<FishData>($"{Root}/Data/Fish/Fish_{i + 1:00}.asset");
+                f.id = $"fish_{i + 1:00}";
+                f.displayName = FishNames[i];
+                f.icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/Sprites/Fish/fish_{i + 1:00}.png");
+                f.difficulty = Mathf.Clamp(15 + i * 3, 10, 95);
+                f.movement = moves[i % moves.Length];
+                f.rarity = i < 12 ? Rarity.Common : i < 22 ? Rarity.Uncommon : i < 28 ? Rarity.Rare : Rarity.Legendary;
+                f.spawnWeight = f.rarity switch { Rarity.Common => 20, Rarity.Uncommon => 8, Rarity.Rare => 3, _ => 1 };
+                f.sellPrice = 10 + i * 8;
+                EditorUtility.SetDirty(f);
+                d.fish.Add(f);
+            }
+
+            EquipmentData Equip(string id, string name, EquipmentSlot slot, params StatModifier[] mods)
+            {
+                var e = Asset<EquipmentData>($"{Root}/Data/Equipment/Equip_{id}.asset");
+                e.id = id; e.displayName = name; e.slot = slot;
+                e.modifiers = mods.ToList();
+                EditorUtility.SetDirty(e);
+                return e;
+            }
+            d.equipment.Add(Equip("can_tre", "Cần tre", EquipmentSlot.Rod, new StatModifier(StatType.ReelPower, ModifierType.Flat, 0.3f)));
+            d.equipment.Add(Equip("day_cuoc", "Dây cước", EquipmentSlot.Line, new StatModifier(StatType.EscapeResist, ModifierType.Flat, 0.15f)));
+            d.equipment.Add(Equip("moi_giun", "Mồi giun", EquipmentSlot.Bait, new StatModifier(StatType.CatchRate, ModifierType.Percent, 0.1f)));
+            d.equipment.Add(Equip("phao_go", "Phao gỗ", EquipmentSlot.Bobber, new StatModifier(StatType.BarSize, ModifierType.Flat, 0.03f)));
+
+            FishingEventData Ev(string id, string title, string desc, bool positive, params EventChoice[] choices)
+            {
+                var e = Asset<FishingEventData>($"{Root}/Data/Events/Event_{id}.asset");
+                e.id = id; e.title = title; e.description = desc; e.isPositive = positive;
+                e.weight = 10; e.oncePerRun = true;
+                e.choices = choices.ToList();
+                EditorUtility.SetDirty(e);
+                return e;
+            }
+            EventChoice C(string text, float progress, params StatModifier[] mods) =>
+                new() { text = text, progressDelta = progress, runModifiers = mods.ToList() };
+
+            d.events.Add(Ev("gio_lon", "Gió lớn!", "Một cơn gió mạnh quật dây câu của bạn.", false,
+                C("Ghì chặt cần", -0.05f, new StatModifier(StatType.ReelPower, ModifierType.Flat, 0.4f)),
+                C("Thả lỏng dây", 0.05f, new StatModifier(StatType.BarGravity, ModifierType.Percent, 0.2f))));
+            d.events.Add(Ev("hai_au", "Hải âu sà xuống", "Một con hải âu đang nhìn chằm chằm vào con cá của bạn.", false,
+                C("Đuổi nó đi", -0.1f, new StatModifier(StatType.Luck, ModifierType.Flat, 0.3f)),
+                C("Kệ nó", 0f, new StatModifier(StatType.CatchRate, ModifierType.Percent, -0.15f))));
+            d.events.Add(Ev("nuoc_lang", "Mặt nước phẳng lặng", "Con cá có vẻ mệt rồi.", true,
+                C("Kéo nhanh!", 0.15f),
+                C("Từ từ, giữ sức", 0.05f, new StatModifier(StatType.FishSlow, ModifierType.Flat, 0.2f))));
+            d.events.Add(Ev("dan_ca", "Đàn cá kéo đến", "Cả một đàn cá đang bơi quanh phao câu!", true,
+                C("Tập trung vào con này", 0.1f, new StatModifier(StatType.BarSize, ModifierType.Flat, 0.04f)),
+                C("Ghi nhớ chỗ này", 0f, new StatModifier(StatType.Luck, ModifierType.Flat, 0.5f))));
+            return d;
+        }
+
+        // ------------------------------------------------------------------ scene
+        static void Set(Object target, string field, object value)
+        {
+            var so = new SerializedObject(target);
+            var p = so.FindProperty(field);
+            if (p == null) { Debug.LogError($"Không có field {field} trên {target}"); return; }
+            switch (value)
+            {
+                case Object o: p.objectReferenceValue = o; break;
+                case string s: p.stringValue = s; break;
+                case float f: p.floatValue = f; break;
+                case int i: p.intValue = i; break;
+                case System.Collections.IList list:
+                    p.arraySize = list.Count;
+                    for (int i = 0; i < list.Count; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = (Object)list[i];
+                    break;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Sprite White => AssetDatabase.LoadAssetAtPath<Sprite>(Root + "/Art/UI/white.png");
+
+        static RectTransform UI(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
+                                Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.pivot = pivot;
+            rt.anchoredPosition = pos; rt.sizeDelta = size;
+            return rt;
+        }
+
+        static Sprite UiSprite(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/UI/{name}.png");
+
+        static Image Sliced(RectTransform rt, string sprite, Color c)
+        {
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = UiSprite(sprite); img.type = Image.Type.Sliced; img.color = c;
+            return img;
+        }
+
+        static Image Img(RectTransform rt, Color c)
+        {
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = White; img.color = c;
+            return img;
+        }
+
+        static TextMeshProUGUI Text(RectTransform rt, string text, float size, TextAlignmentOptions align)
+        {
+            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            t.text = text; t.fontSize = size; t.alignment = align; t.color = Color.white;
+            t.enableWordWrapping = true;
+            return t;
+        }
+
+        static Button ChoiceButtonPrefab()
+        {
+            string path = Root + "/Prefabs/UI/ChoiceButton.prefab";
+            Directory.CreateDirectory(Root + "/Prefabs/UI");
+            var rt = UI("ChoiceButton", null, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 70));
+            Sliced(rt, "button", Color.white);
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = rt.GetComponent<Image>();
+            btn.colors = new ColorBlock
+            {
+                normalColor = Color.white, highlightedColor = new Color(1.18f, 1.12f, 0.95f), pressedColor = new Color(0.78f, 0.72f, 0.62f),
+                selectedColor = Color.white, disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f), colorMultiplier = 1f, fadeDuration = 0.08f,
+            };
+            var le = rt.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = 70;
+            var label = UI("Label", rt, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-20, -8));
+            var lt = Text(label, "Lựa chọn", 23, TextAlignmentOptions.Center);
+            lt.color = new Color(1f, 0.95f, 0.8f); lt.fontStyle = FontStyles.Bold;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(rt.gameObject, path);
+            Object.DestroyImmediate(rt.gameObject);
+            return prefab.GetComponent<Button>();
+        }
+
+        static void BuildScene(List<MapView> maps, GameData data)
+        {
+            Directory.CreateDirectory(Root + "/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // --- thế giới
+            var world = new GameObject("World");
+            var mapManager = world.AddComponent<MapManager>();
+
+            var player = new GameObject("Player");
+            var sr = player.AddComponent<SpriteRenderer>();
+            sr.spriteSortPoint = SpriteSortPoint.Pivot;
+            var walk = AssetDatabase.LoadAllAssetsAtPath($"{Root}/Art/Sprites/Characters/x1/{Character}_walk.png")
+                .OfType<Sprite>().OrderBy(s => int.Parse(s.name.Substring(s.name.LastIndexOf('_') + 1))).ToArray();
+            if (walk.Length > 0) sr.sprite = walk[0];
+            var mover = player.AddComponent<TopDownPlayer>();
+            Set(mover, "map", mapManager);
+            Set(mover, "walkFrames", walk);
+            var fishPose = AssetDatabase.LoadAllAssetsAtPath($"{Root}/Art/Sprites/Characters/x1/{Character}_fishing.png")
+                .OfType<Sprite>().OrderBy(s => int.Parse(s.name.Substring(s.name.LastIndexOf('_') + 1))).ToArray();
+            Set(mover, "fishFrames", fishPose);
+            Set(mover, "speed", 4.5f);
+
+            Set(mapManager, "mapPrefabs", maps);
+            Set(mapManager, "player", player.transform);
+            Set(mapManager, "startMap", "lang");
+            Set(mapManager, "startSpawn", "plaza");
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 7f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            camGo.transform.position = new Vector3(0, 0, -10);
+            camGo.AddComponent<AudioListener>();
+            var follow = camGo.AddComponent<CameraFollow>();
+            Set(follow, "target", player.transform);
+            Set(follow, "map", mapManager);
+
+            // --- hệ thống câu cá
+            var sys = new GameObject("FishingSystems");
+            var stats = sys.AddComponent<PlayerStats>();
+            var loadout = sys.AddComponent<EquipmentLoadout>();
+            Set(loadout, "playerStats", stats);
+            Set(loadout, "rod", data.equipment[0]);
+            Set(loadout, "line", data.equipment[1]);
+            Set(loadout, "bait", data.equipment[2]);
+            Set(loadout, "bobber", data.equipment[3]);
+            var minigame = sys.AddComponent<FishingMinigame>();
+            Set(minigame, "playerStats", stats);
+            var events = sys.AddComponent<RandomEventSystem>();
+            Set(events, "playerStats", stats);
+            Set(events, "minigame", minigame);
+            Set(events, "eventPool", data.events);
+            var fishing = sys.AddComponent<FishingController>();
+            Set(fishing, "playerStats", stats);
+            Set(fishing, "minigame", minigame);
+            Set(fishing, "eventSystem", events);
+            Set(fishing, "fishPool", data.fish);
+            Set(fishing, "player", mover);
+
+            // --- UI
+            var es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<StandaloneInputModule>();
+
+            var canvasGo = new GameObject("Canvas", typeof(RectTransform));
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            var ct = canvasGo.transform;
+
+            // ---- phong cách: khung gỗ + giấy da pixel-art (Art/UI), chữ nâu đậm trên giấy, kem trên gỗ
+            var cream = new Color(1f, 0.94f, 0.76f);
+            var ink = new Color(0.24f, 0.14f, 0.06f);
+
+            // HUD: tấm biển tên map (trái) + tấm gợi ý (giữa)
+            var top = UI("HUD", ct, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var mapPlaque = UI("MapPlaque", top, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -16), new Vector2(330, 54));
+            Sliced(mapPlaque, "panel_dark", Color.white);
+            var mapLabel = Text(UI("MapName", mapPlaque, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-30, -8)),
+                "", 26, TextAlignmentOptions.Center);
+            mapLabel.color = cream; mapLabel.fontStyle = FontStyles.Bold;
+            var hintPlaque = UI("HintPlaque", top, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(90, -16), new Vector2(780, 54));
+            Sliced(hintPlaque, "panel_dark", new Color(1, 1, 1, 0.92f));
+            var hint = Text(UI("Hint", hintPlaque, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-30, -8)),
+                "", 20, TextAlignmentOptions.Center);
+            hint.color = cream;
+            var hud = canvasGo.AddComponent<FishingHUD>();
+            Set(hud, "fishing", fishing);
+            Set(hud, "map", mapManager);
+            Set(hud, "player", mover);
+            Set(hud, "mapText", mapLabel);
+            Set(hud, "hintText", hint);
+
+            // bảng chỉ số (giấy da, góc dưới-trái)
+            var statsPanel = UI("Stats", ct, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 16), new Vector2(270, 290));
+            Sliced(statsPanel, "panel_parchment", Color.white);
+            var statsTitle = Text(UI("Title", statsPanel, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(-60, 34)),
+                "Chỉ số", 25, TextAlignmentOptions.Center);
+            statsTitle.color = ink; statsTitle.fontStyle = FontStyles.Bold;
+            var statsDiv = UI("Divider", statsPanel, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(144, 15));
+            Sliced(statsDiv, "divider", Color.white).type = Image.Type.Simple;
+            var statsText = Text(UI("Text", statsPanel, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0, -34), new Vector2(-64, -112)),
+                "", 18, TextAlignmentOptions.TopLeft);
+            statsText.color = ink;
+            var statsUI = statsPanel.gameObject.AddComponent<StatsPanelUI>();
+            Set(statsUI, "playerStats", stats);
+            Set(statsUI, "text", statsText);
+
+            // mini-game: khung giấy da bên phải; nước + thanh xanh trong khung gỗ; cột tiến trình bên cạnh
+            var mgRoot = UI("Minigame", ct, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(210, 560));
+            Sliced(mgRoot, "panel_parchment", Color.white);
+            var fishName = Text(UI("FishName", mgRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(-50, 36)),
+                "", 22, TextAlignmentOptions.Center);
+            fishName.color = ink; fishName.fontStyle = FontStyles.Bold;
+            var track = UI("Track", mgRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-34, -22), new Vector2(48, 396));
+            var water = track.gameObject.AddComponent<Image>();
+            water.sprite = UiSprite("water_gradient"); water.type = Image.Type.Simple;
+            var bar = UI("Bar", track, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(44, 80));
+            var barImg = Sliced(bar, "catch_bar", Color.white);
+            var fishIcon = UI("Fish", track, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40));
+            var fishImg = fishIcon.gameObject.AddComponent<Image>();
+            fishImg.sprite = data.fish[0].icon; fishImg.preserveAspect = true;
+            var trackFrame = UI("TrackFrame", mgRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-34, -22), new Vector2(70, 418));
+            Sliced(trackFrame, "track_frame", Color.white).raycastTarget = false;
+            var progBg = UI("ProgressBg", mgRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(54, -22), new Vector2(30, 418));
+            Sliced(progBg, "progress_frame", Color.white);
+            var progFill = Img(UI("Fill", progBg, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-14, -14)), new Color(0.9f, 0.25f, 0.2f));
+            progFill.type = Image.Type.Filled;
+            progFill.fillMethod = Image.FillMethod.Vertical;
+            progFill.fillOrigin = (int)Image.OriginVertical.Bottom;
+            var mgUI = canvasGo.AddComponent<FishingMinigameUI>();
+            Set(mgUI, "minigame", minigame);
+            Set(mgUI, "root", mgRoot.gameObject);
+            Set(mgUI, "track", track);
+            Set(mgUI, "bar", bar);
+            Set(mgUI, "fishIcon", fishIcon);
+            Set(mgUI, "fishImage", fishImg);
+            Set(mgUI, "barImage", barImg);
+            Set(mgUI, "progressFill", progFill);
+            Set(mgUI, "nameText", fishName);
+
+            // thẻ sự kiện: giấy da lớn giữa màn hình
+            var evRoot = UI("EventPopup", ct, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-70, 0), new Vector2(600, 450));
+            Sliced(evRoot, "panel_parchment", Color.white);
+            var title = Text(UI("Title", evRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(-80, 52)),
+                "", 34, TextAlignmentOptions.Center);
+            title.color = ink; title.fontStyle = FontStyles.Bold;
+            var evDiv = UI("Divider", evRoot, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -92), new Vector2(240, 25));
+            Sliced(evDiv, "divider", Color.white).type = Image.Type.Simple;
+            var desc = Text(UI("Description", evRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -122), new Vector2(-90, 80)),
+                "", 22, TextAlignmentOptions.Top);
+            desc.color = ink;
+            var choices = UI("Choices", evRoot, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(-90, 190));
+            var vl = choices.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.spacing = 12; vl.childControlHeight = true; vl.childControlWidth = true;
+            vl.childForceExpandHeight = false; vl.childAlignment = TextAnchor.LowerCenter;
+            var evUI = canvasGo.AddComponent<EventPopupUI>();
+            Set(evUI, "eventSystem", events);
+            Set(evUI, "playerStats", stats);
+            Set(evUI, "root", evRoot.gameObject);
+            Set(evUI, "titleText", title);
+            Set(evUI, "descriptionText", desc);
+            Set(evUI, "choiceContainer", choices);
+            Set(evUI, "choiceButtonPrefab", ChoiceButtonPrefab());
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+    }
+}
+#endif

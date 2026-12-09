@@ -1,0 +1,63 @@
+using System.Collections;
+using FishingGame.Core;
+using FishingGame.Data;
+using FishingGame.Fishing;
+using FishingGame.World;
+using UnityEngine;
+
+namespace FishingGame.DevTools
+{
+    /// <summary>Chạy với tham số -selftest: tự đi ra mép nước, quăng câu, chụp ảnh vào thư mục shots (dùng để kiểm tra bản build).</summary>
+    public class SelfTest : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Boot()
+        {
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-selftest") < 0) return;
+            new GameObject("SelfTest").AddComponent<SelfTest>();
+        }
+
+        private IEnumerator Start()
+        {
+            var dir = System.IO.Path.Combine(Application.dataPath, "..", "shots");
+            System.IO.Directory.CreateDirectory(dir);
+            void Shot(string n) => ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, n + ".png"));
+
+            var map = FindObjectOfType<MapManager>();
+            var player = FindObjectOfType<TopDownPlayer>();
+            var fishing = FindObjectOfType<FishingController>();
+            var minigame = FindObjectOfType<FishingMinigame>();
+            yield return new WaitForSeconds(1f);
+            Shot("0_start");
+            yield return new WaitForSeconds(0.5f);
+
+            map.Load("bai_bien_1", "plaza");
+            yield return null;
+            var d = map.Current;
+            bool done = false;
+            for (int row = d.height / 2; row < d.height - 1 && !done; row++)
+                for (int x = 1; x < d.width - 1 && !done; x++)
+                    if (d.IsWater(x + 1, row) && !d.IsWater(x, row) && !d.IsBlocked(x, row))
+                    {
+                        player.transform.position = map.CellCenter(x, row);
+                        player.Face(TopDownPlayer.Facing.Right);
+                        done = true;
+                    }
+            yield return new WaitForSeconds(1f);
+            Shot("1_idle");
+            fishing.Cast();
+            yield return new WaitForSeconds(0.25f); Shot("2_cast_a");
+            yield return new WaitForSeconds(0.25f); Shot("3_cast_b");
+            yield return new WaitForSeconds(0.8f); Shot("4_wait");
+            float t = 0;
+            while (fishing.State != FishingState.Bite && t < 8f) { t += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(0.15f); Shot("5_bite");
+            var cam = Camera.main;
+            minigame.Begin(Resources.FindObjectsOfTypeAll<FishData>()[0]);
+            yield return new WaitForSeconds(1.5f);
+            Shot("6_reel");
+            Debug.Log("SELFTEST_DONE");
+            Application.Quit();
+        }
+    }
+}

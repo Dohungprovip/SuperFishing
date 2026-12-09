@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc5a438a0062cd34483ca714277b5ed9, type: 3}
+  m_Name: Event_hai_au
+  m_EditorClassIdentifier: 
+  id: hai_au
+  title: "H\u1EA3i \xE2u s\xE0 xu\u1ED1ng"
+  image: {fileID: 0}
+  description: "M\u1ED9t con h\u1EA3i \xE2u \u0111ang nh\xECn ch\u1EB1m ch\u1EB1m
+    v\xE0o con c\xE1 c\u1EE7a b\u1EA1n."
+  weight: 10
+  isPositive: 0
+  oncePerRun: 1
+  choices:
+  - text: "\u0110u\u1ED5i n\xF3 \u0111i"
+    requiredStat: 0
+    requiredValue: 0
+    progressDelta: -0.1
+    runModifiers:
+    - stat: 6
+      type: 0
+      value: 0.3
+    resultText: 
+  - text: "K\u1EC7 n\xF3"
+    requiredStat: 0
+    requiredValue: 0
+    progressDelta: 0
+    runModifiers:
+    - stat: 3
+      type: 1
+      value: -0.15
+    resultText: 

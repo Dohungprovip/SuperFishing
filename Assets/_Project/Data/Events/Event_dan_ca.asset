@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc5a438a0062cd34483ca714277b5ed9, type: 3}
+  m_Name: Event_dan_ca
+  m_EditorClassIdentifier: 
+  id: dan_ca
+  title: "\u0110\xE0n c\xE1 k\xE9o \u0111\u1EBFn"
+  image: {fileID: 0}
+  description: "C\u1EA3 m\u1ED9t \u0111\xE0n c\xE1 \u0111ang b\u01A1i quanh phao
+    c\xE2u!"
+  weight: 10
+  isPositive: 1
+  oncePerRun: 1
+  choices:
+  - text: "T\u1EADp trung v\xE0o con n\xE0y"
+    requiredStat: 0
+    requiredValue: 0
+    progressDelta: 0.1
+    runModifiers:
+    - stat: 0
+      type: 0
+      value: 0.04
+    resultText: 
+  - text: "Ghi nh\u1EDB ch\u1ED7 n\xE0y"
+    requiredStat: 0
+    requiredValue: 0
+    progressDelta: 0
+    runModifiers:
+    - stat: 6
+      type: 0
+      value: 0.5
+    resultText: 

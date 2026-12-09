@@ -1,0 +1,122 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using FishingGame.Data;
+using FishingGame.Events;
+using FishingGame.Fishing;
+using FishingGame.Stats;
+using FishingGame.World;
+using UnityEngine;
+
+namespace FishingGame.Core
+{
+    public enum FishingState { Idle, Waiting, Bite, Reeling, Result }
+
+    /// <summary>
+    /// Vòng lặp câu cá: Quăng câu -> Chờ cá cắn -> Giật câu -> Mini-game (có sự kiện) -> Kết quả.
+    /// Một "chuyến câu" (run) gồm nhiều lần câu; chỉ số từ sự kiện mất khi kết thúc chuyến.
+    /// </summary>
+    public class FishingController : MonoBehaviour
+    {
+        [SerializeField] private PlayerStats playerStats;
+        [SerializeField] private FishingMinigame minigame;
+        [SerializeField] private RandomEventSystem eventSystem;
+        [SerializeField] private List<FishData> fishPool = new();
+        [Tooltip("Để trống nếu chỉ test mini-game, không cần map")]
+        [SerializeField] private TopDownPlayer player;
+
+        [Header("Thời gian")]
+        [SerializeField] private Vector2 waitTimeRange = new(1.5f, 5f);
+        [SerializeField] private float biteWindow = 1f;
+
+        public FishingState State { get; private set; } = FishingState.Idle;
+        public List<FishData> CaughtThisRun { get; } = new();
+
+        public event Action<FishingState> OnStateChanged;
+        public event Action<FishData, bool> OnCatchResult;
+
+        private FishData _hookedFish;
+
+        private void OnEnable() => minigame.OnFinished += HandleFinished;
+        private void OnDisable() => minigame.OnFinished -= HandleFinished;
+
+        private void Start() => StartRun();
+
+        public void StartRun()
+        {
+            playerStats.Sheet.ClearRun();
+            eventSystem.ResetRun();
+            CaughtThisRun.Clear();
+            SetState(FishingState.Idle);
+        }
+
+        public void EndRun()
+        {
+            // TODO: bán cá / lưu kết quả chuyến câu
+            StartRun();
+        }
+
+        private void Update()
+        {
+            bool pressed = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
+            if (!pressed) return;
+
+            if (State == FishingState.Idle || State == FishingState.Result)
+            {
+                // Có người chơi trên map thì chỉ quăng câu được khi đứng quay mặt ra nước
+                if (player != null && !player.IsFacingWater) return;
+                Cast();
+            }
+            else if (State == FishingState.Bite) Hook();
+        }
+
+        public void Cast()
+        {
+            StopAllCoroutines();
+            StartCoroutine(WaitForBite());
+        }
+
+        private IEnumerator WaitForBite()
+        {
+            SetState(FishingState.Waiting);
+            yield return new WaitForSeconds(UnityEngine.Random.Range(waitTimeRange.x, waitTimeRange.y));
+
+            _hookedFish = FishSelector.Pick(fishPool, playerStats.Get(StatType.Luck));
+            SetState(FishingState.Bite);
+            yield return new WaitForSeconds(biteWindow);
+
+            if (State == FishingState.Bite) SetState(FishingState.Idle); // cá sổng vì giật trễ
+        }
+
+        private void Hook()
+        {
+            StopAllCoroutines();
+            SetState(FishingState.Reeling);
+            minigame.Begin(_hookedFish);
+        }
+
+        private void HandleFinished(bool caught)
+        {
+            if (caught && _hookedFish != null) CaughtThisRun.Add(_hookedFish);
+            OnCatchResult?.Invoke(_hookedFish, caught);
+            SetState(FishingState.Result);
+        }
+
+        private void SetState(FishingState s)
+        {
+            State = s;
+            if (player != null)
+            {
+                player.CanMove = s == FishingState.Idle || s == FishingState.Result;
+                player.SetFishPose(s switch
+                {
+                    FishingState.Waiting => TopDownPlayer.FishPose.Cast,
+                    FishingState.Bite => TopDownPlayer.FishPose.Bite,
+                    FishingState.Reeling => TopDownPlayer.FishPose.Reel,
+                    _ => TopDownPlayer.FishPose.None,
+                });
+            }
+            OnStateChanged?.Invoke(s);
+        }
+    }
+}
