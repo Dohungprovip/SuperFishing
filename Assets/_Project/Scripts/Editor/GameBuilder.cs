@@ -73,6 +73,7 @@ namespace FishingGame.EditorTools
             ImportTilesets(maps);
             ImportSprites();
             var tiles = BuildTiles(maps);
+            BuildPalettes(maps, tiles);
             var objPrefabs = BuildObjectPrefabs();
             var mapPrefabs = BuildMapPrefabs(maps, tiles, objPrefabs);
             var data = BuildData();
@@ -227,6 +228,21 @@ namespace FishingGame.EditorTools
                             if (id >= 0 && id / 10000 == s) used.Add(id % 10000);
 
                 string path = SheetPath(sheet);
+                // cắt MỌI ô không trống của sheet để có đủ tile trong Tile Palette (tự sửa map)
+                var tex = new Texture2D(2, 2);
+                tex.LoadImage(File.ReadAllBytes(path));
+                int rows = tex.height / TS;
+                var px = tex.GetPixels32();
+                for (int i = 0; i < cols * rows; i++)
+                {
+                    int x0 = i % cols * TS, y0 = tex.height - (i / cols + 1) * TS;
+                    bool any = false;
+                    for (int y = 0; y < TS && !any; y++)
+                        for (int x = 0; x < TS; x++)
+                            if (px[(y0 + y) * tex.width + x0 + x].a > 8) { any = true; break; }
+                    if (any) used.Add(i);
+                }
+                Object.DestroyImmediate(tex);
                 var (_, texH) = PngSize(path);
                 var imp = PixelImporter(path, SpriteImportMode.Multiple);
 #pragma warning disable 618
@@ -420,6 +436,73 @@ namespace FishingGame.EditorTools
 
         static readonly (string name, int order)[] Layers =
             { ("Ground", -30), ("Ground2", -20), ("Decor", -10), ("Front", 20) };
+
+        const string PalettesDir = Root + "/Art/Palettes";
+
+        /// <summary>Tạo Tile Palette cho từng sheet (đúng bố cục ảnh gốc) + palette dấu Va chạm/Nước.</summary>
+        static void BuildPalettes(List<MapEntry> maps, Dictionary<int, Tile> tiles)
+        {
+            Directory.CreateDirectory(PalettesDir);
+            var first = maps[0].data;
+            for (int s = 0; s < first.sheets.Length; s++)
+            {
+                int cols = first.sheetColumns[s], rows = 0;
+                var cells = new List<(Vector3Int, TileBase)>();
+                foreach (var kv in tiles)
+                    if (kv.Key / 10000 == s) rows = Mathf.Max(rows, kv.Key % 10000 / cols + 1);
+                foreach (var kv in tiles)
+                    if (kv.Key / 10000 == s)
+                    {
+                        int i = kv.Key % 10000;
+                        cells.Add((new Vector3Int(i % cols, rows - 1 - i / cols, 0), kv.Value));
+                    }
+                MakePalette("Palette_" + first.sheets[s], cells);
+            }
+            MakePalette("Palette_Collision_Water", new List<(Vector3Int, TileBase)>
+            {
+                (new Vector3Int(0, 0, 0), CollisionMarker), (new Vector3Int(1, 0, 0), WaterMarker),
+            });
+        }
+
+        static void MakePalette(string name, List<(Vector3Int, TileBase)> cells)
+        {
+            string path = $"{PalettesDir}/{name}.prefab";
+            if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+            var root = new GameObject(name);
+            root.AddComponent<Grid>().cellSize = Vector3.one;
+            var tmGo = new GameObject("Layer1");
+            tmGo.transform.SetParent(root.transform, false);
+            var tm = tmGo.AddComponent<Tilemap>();
+            tmGo.AddComponent<TilemapRenderer>();
+            tm.SetTiles(cells.Select(c => c.Item1).ToArray(), cells.Select(c => c.Item2).ToArray());
+            var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            // dấu hiệu để Unity nhận prefab này là một Tile Palette
+            var gp = ScriptableObject.CreateInstance<GridPalette>();
+            gp.name = "Palette Settings";
+            gp.cellSizing = GridPalette.CellSizing.Automatic;
+            AssetDatabase.AddObjectToAsset(gp, saved);
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("FishingGame/5. Mở Tile Palette (vẽ map)")]
+        public static void OpenTilePalette() => EditorApplication.ExecuteMenuItem("Window/2D/Tile Palette");
+
+        static void EditMap(string id)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{MapPrefabs}/Map_{id}.prefab");
+            if (go == null) { Debug.LogError("Chưa có prefab map " + id + ", chạy 2. Build Everything"); return; }
+            AssetDatabase.OpenAsset(go);
+            OpenTilePalette();
+        }
+        [MenuItem("FishingGame/Sửa map/Làng Chài (lang)")] static void E1() => EditMap("lang");
+        [MenuItem("FishingGame/Sửa map/Đường Ven Rừng (duong_noi)")] static void E2() => EditMap("duong_noi");
+        [MenuItem("FishingGame/Sửa map/Lối Rừng Thông (loi_di_a)")] static void E3() => EditMap("loi_di_a");
+        [MenuItem("FishingGame/Sửa map/Lối Đồi Cát (loi_di_b)")] static void E4() => EditMap("loi_di_b");
+        [MenuItem("FishingGame/Sửa map/Bãi Biển Chính (bai_bien_1)")] static void E5() => EditMap("bai_bien_1");
+        [MenuItem("FishingGame/Sửa map/Vịnh Dừa (bai_bien_2)")] static void E6() => EditMap("bai_bien_2");
+        [MenuItem("FishingGame/Sửa map/Bến Thuyền (bai_bien_3)")] static void E7() => EditMap("bai_bien_3");
+        [MenuItem("FishingGame/Sửa map/Mỏm Đá (bai_bien_4)")] static void E8() => EditMap("bai_bien_4");
 
         static List<MapView> BuildMapPrefabs(List<MapEntry> maps, Dictionary<int, Tile> tiles,
                                             Dictionary<string, GameObject> objects)

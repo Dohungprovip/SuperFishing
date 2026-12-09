@@ -6,7 +6,7 @@ Chỉ số vĩnh viễn đến từ **cần câu, dây câu, mồi, phao câu**.
 
 ## Cách mở / chơi thử
 - **Chơi ngay:** chạy `Builds/Windows/FishingGame.exe`.
-  WASD / mũi tên để đi; đứng sát mép nước, quay mặt ra nước rồi nhấn **Space / chuột trái** để quăng câu;
+  WASD / mũi tên để đi (đi chéo được); đứng sát mép nước, quay mặt ra nước rồi nhấn **Space / chuột trái** để quăng câu;
   khi hiện "CÁ CẮN CÂU" nhấn lại; giữ Space để kéo thanh xanh trùm lên con cá.
 - **Mở trong Unity:** Unity Hub → Add → chọn thư mục `FishingGame` (Unity **2022.3 LTS**), mở `Assets/_Project/Scenes/Game.unity`, bấm Play.
 - **Dựng lại sau khi sửa map:** chạy `python Tools/MapBuilder/build_maps.py`, rồi trong Unity chọn menu
@@ -93,7 +93,7 @@ Làng Chài (lang) ──Đ──> Đường Ven Rừng (duong_noi, có hồ câ
 ```
 
 Prefab map (`Prefabs/World/Maps/Map_<id>.prefab`) sửa tay được hoàn toàn: double-click prefab để mở, rồi
-- **Ground / Ground2 / Decor / Front**: vẽ tile bằng Tile Palette (Window > 2D > Tile Palette; kéo thư mục `Art/Tiles/...` vào palette).
+- **Ground / Ground2 / Decor / Front**: vẽ tile bằng Tile Palette. Dùng menu **FishingGame > Sửa map > (tên map)** để mở prefab và cửa sổ Tile Palette, chọn palette `Palette_outdoors`, `Palette_town`, `Palette_beach`... (trong `Art/Palettes`, đủ mọi tile của từng sheet), chọn Tilemap con (Ground/Decor/...) ở ô *Active Tilemap* rồi vẽ. Palette `Palette_Collision_Water` để vẽ ô cấm đi / ô nước.
 - **Objects**: kéo thả / xoá / nhân bản prefab cây, bụi (`Prefabs/World/Objects`).
 - **Collision** (đỏ): ô có tile = không đi được. **Water** (xanh): ô có tile = nước, đứng cạnh để câu. Hai lớp này tự ẩn khi chơi.
 - **Portals**: mỗi con là một cổng (`MapPortalZone`: target, spawn, size); vị trí = góc dưới-trái. **Spawns**: mỗi con là một điểm xuất hiện, tên trùng `spawn` của cổng.

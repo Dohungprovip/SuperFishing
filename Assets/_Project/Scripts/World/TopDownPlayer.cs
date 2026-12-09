@@ -150,17 +150,17 @@ namespace FishingGame.World
                 case FishPose.Cast:      // giơ cần ra sau rồi quăng: khung 0..3, giữ ở khung 4
                 {
                     float ct = _poseTime * castFps;
-                    col = ct < 4f ? Mathf.FloorToInt(ct) : 4 + Mathf.FloorToInt((_poseTime - 4f / castFps) * 1.6f) % 2;
+                    col = ct < 4f ? Mathf.FloorToInt(ct) : 4;   // quăng xong thì giữ cần yên
                     break;
                 }
                 case FishPose.Bite:      // cá giật: cần nhún nhanh
-                    col = 5 + Mathf.FloorToInt(_poseTime * 14f) % 2;
+                    col = 6;   // cần căng thẳng, đứng yên
                     break;
                 case FishPose.Reel:      // kéo cần: rung nhẹ liên tục
-                    col = 6 + Mathf.FloorToInt(_poseTime * 9f) % 3;
+                    col = 7;   // cần cong lên suốt lúc kéo, không rung
                     break;
                 default:                 // chờ: cần chúc nhẹ, nhấp nhô chậm
-                    col = 4 + Mathf.FloorToInt(_poseTime * 1.6f) % 2;
+                    col = 4;
                     break;
             }
             int idx = row * 9 + col;
@@ -203,13 +203,15 @@ namespace FishingGame.World
             Vector2 input = CanMove
                 ? new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"))
                 : Vector2.zero;
-            if (Mathf.Abs(input.x) > 0.01f) input.y = 0f; // chỉ 4 hướng
 
             bool moving = input.sqrMagnitude > 0.01f;
             if (moving)
             {
                 if (Mathf.Abs(input.x) > 0.01f) _faceLeft = input.x < 0;
-                Direction = input.x > 0 ? Facing.Right : input.x < 0 ? Facing.Left : input.y > 0 ? Facing.Up : Facing.Down;
+                // đi chéo: sprite quay theo trục chính (ưu tiên ngang khi bằng nhau)
+                Direction = Mathf.Abs(input.x) >= Mathf.Abs(input.y)
+                    ? (input.x > 0 ? Facing.Right : Facing.Left)
+                    : (input.y > 0 ? Facing.Up : Facing.Down);
                 Vector3 delta = (Vector3)(input.normalized * speed * Time.deltaTime);
                 TryMove(new Vector3(delta.x, 0f, 0f));
                 TryMove(new Vector3(0f, delta.y, 0f));
