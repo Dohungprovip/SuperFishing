@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: beach2_1056
   m_EditorClassIdentifier: 
-  m_Sprite: {fileID: 3805095724902204331, guid: c66be3164e879704a9ac2354dec57658, type: 3}
+  m_Sprite: {fileID: 4295275000520509940, guid: c66be3164e879704a9ac2354dec57658, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1

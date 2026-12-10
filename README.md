@@ -97,6 +97,7 @@ Prefab map (`Prefabs/World/Maps/Map_<id>.prefab`) sửa tay được hoàn toàn
 - **Objects**: kéo thả / xoá / nhân bản prefab cây, bụi (`Prefabs/World/Objects`).
 - **Collision** (đỏ): ô có tile = không đi được. **Water** (xanh): ô có tile = nước, đứng cạnh để câu. Hai lớp này tự ẩn khi chơi.
 - **Portals**: mỗi con là một cổng (`MapPortalZone`: target, spawn, size); vị trí = góc dưới-trái. **Spawns**: mỗi con là một điểm xuất hiện, tên trùng `spawn` của cổng.
+- **Nhà / cây / đá / bàn ghế nguyên khối:** menu **FishingGame > 6. Chỗ lấy nhà / cây / đá...** mở thư mục `Prefabs/Props/<beach|beach2|outdoors|town|trees>` (khoảng 320 prefab, tên dạng `town_0_9_15x11` = ô gốc + kích thước theo ô; tên bắt đầu `_` là các vật đã chọn tay và làm sạch). Kéo prefab vào mục **Objects** của map, gốc (pivot) ở góc dưới-trái nên bật snap lưới 1 đơn vị là khớp ô. Tạo lại bằng `python Tools/MapBuilder/slice_props.py`.
 - Menu **FishingGame > 2. Build Everything** giữ nguyên map đã có; chỉ **2b** mới dựng lại map từ JSON (ghi đè chỉnh sửa tay).
 
 Sửa map: chỉnh `Tools/MapBuilder/maps.py` rồi chạy `python build_maps.py` (cần Pillow).

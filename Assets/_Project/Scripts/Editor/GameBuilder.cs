@@ -75,6 +75,7 @@ namespace FishingGame.EditorTools
             var tiles = BuildTiles(maps);
             BuildPalettes(maps, tiles);
             var objPrefabs = BuildObjectPrefabs();
+            BuildPropPrefabs();
             var mapPrefabs = BuildMapPrefabs(maps, tiles, objPrefabs);
             var data = BuildData();
             BuildScene(mapPrefabs, data);
@@ -256,6 +257,54 @@ namespace FishingGame.EditorTools
 #pragma warning restore 618
                 imp.SaveAndReimport();
             }
+        }
+
+        const string PropSprites = Root + "/Art/Sprites/Props";
+        const string PropPrefabs = Root + "/Prefabs/Props";
+
+        /// <summary>Vật thể cắt nguyên khối (nhà, cây, đá...) -> sprite pivot góc dưới-trái + prefab, để kéo thả đặt lên map.</summary>
+        static void BuildPropPrefabs()
+        {
+            if (!Directory.Exists(PropSprites)) return;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var path in Directory.GetFiles(PropSprites, "*.png", SearchOption.AllDirectories))
+                {
+                    var imp = PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single);
+                    var st = new TextureImporterSettings();
+                    imp.ReadTextureSettings(st);
+                    st.spriteAlignment = (int)SpriteAlignment.BottomLeft;
+                    imp.SetTextureSettings(st);
+                    imp.SaveAndReimport();
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            AssetDatabase.Refresh();
+
+            foreach (var path in Directory.GetFiles(PropSprites, "*.png", SearchOption.AllDirectories))
+            {
+                string p = path.Replace('\\', '/');
+                string sheet =Path.GetFileName(Path.GetDirectoryName(p));
+                string name = Path.GetFileNameWithoutExtension(p);
+                string dir = $"{PropPrefabs}/{sheet}";
+                Directory.CreateDirectory(dir);
+                var go = new GameObject(name);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(p);
+                sr.spriteSortPoint = SpriteSortPoint.Pivot;
+                PrefabUtility.SaveAsPrefabAsset(go, $"{dir}/{name}.prefab");
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [MenuItem("FishingGame/6. Chỗ lấy nhà / cây / đá để đặt (Prefabs/Props)")]
+        public static void ShowProps()
+        {
+            var o = AssetDatabase.LoadAssetAtPath<Object>(PropPrefabs);
+            if (o == null) { Debug.LogError("Chưa có Prefabs/Props, chạy 2. Build Everything"); return; }
+            Selection.activeObject = o;
+            EditorGUIUtility.PingObject(o);
         }
 
         static void ImportSprites()
