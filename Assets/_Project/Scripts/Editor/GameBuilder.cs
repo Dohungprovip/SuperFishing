@@ -274,8 +274,9 @@ namespace FishingGame.EditorTools
                     var imp = PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single);
                     var st = new TextureImporterSettings();
                     imp.ReadTextureSettings(st);
-                    st.spriteAlignment = (int)SpriteAlignment.BottomLeft;
+                    st.spriteAlignment = (int)SpriteAlignment.Custom;
                     imp.SetTextureSettings(st);
+                    imp.spritePivot = new Vector2(0f, 0f);
                     imp.SaveAndReimport();
                 }
             }

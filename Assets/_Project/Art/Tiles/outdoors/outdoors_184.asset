@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: outdoors_184
   m_EditorClassIdentifier: 
-  m_Sprite: {fileID: 5841346508585455057, guid: 56fa7db8b3c726c428af67e294786f0f, type: 3}
+  m_Sprite: {fileID: -6792348007456972240, guid: 56fa7db8b3c726c428af67e294786f0f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1
