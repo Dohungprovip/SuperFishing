@@ -30,6 +30,11 @@ namespace FishingGame.UI
             StatType.FishSlow => "Làm chậm cá",
             StatType.Luck => "May mắn",
             StatType.EventChance => "Tỉ lệ sự kiện",
+            StatType.MaxEnergy => "Năng lượng tối đa",
+            StatType.EnergyDrain => "Tốn sức khi kéo",
+            StatType.EnergyRegen => "Hồi sức / giây",
+            StatType.LineStrength => "Độ bền dây",
+            StatType.BiteSpeed => "Cá cắn nhanh",
             _ => t.ToString(),
         };
 

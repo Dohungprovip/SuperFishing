@@ -15,10 +15,20 @@ namespace FishingGame.Equipment
         [SerializeField] private EquipmentData bait;
         [SerializeField] private EquipmentData bobber;
         [SerializeField] private EquipmentData hook;
+        [SerializeField] private FishingGame.Inventory.Backpack backpack;
 
         public event Action OnLoadoutChanged;
 
-        private void Start() => Apply();
+        private void Start()
+        {
+            if (backpack != null) backpack.OnChanged += Apply;   // mồi hết/đổi -> tính lại chỉ số
+            Apply();
+        }
+
+        private void OnDestroy()
+        {
+            if (backpack != null) backpack.OnChanged -= Apply;
+        }
 
         public EquipmentData Get(EquipmentSlot slot) => slot switch
         {
@@ -48,7 +58,11 @@ namespace FishingGame.Equipment
         {
             var all = new List<StatModifier>();
             foreach (var item in new[] { rod, line, bait, bobber, hook })
-                if (item != null) all.AddRange(item.modifiers);
+            {
+                if (item == null) continue;
+                if (item == bait && backpack != null && backpack.BaitCount(bait) <= 0) continue; // hết mồi
+                all.AddRange(item.modifiers);
+            }
 
             playerStats.Sheet.SetPermanent(all);
             OnLoadoutChanged?.Invoke();

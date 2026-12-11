@@ -16,8 +16,10 @@ MonoBehaviour:
   displayName: "D\xE2y c\u01B0\u1EDBc"
   slot: 1
   icon: {fileID: 21300000, guid: cee3bcbe6a7fa2447aef206ed3847594, type: 3}
-  description: 
+  description: "D\xE2y c\u01B0\u1EDBc m\u1EA3nh, t\u1EA1m b\u1EC1n. Ch\u1ED1ng c\xE1
+    tu\u1ED9t m\u1ED9t ch\xFAt."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 4
     type: 0

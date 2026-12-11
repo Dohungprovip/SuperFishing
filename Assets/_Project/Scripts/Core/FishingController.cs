@@ -25,6 +25,10 @@ namespace FishingGame.Core
         [Tooltip("Để trống nếu chỉ test mini-game, không cần map")]
         [SerializeField] private TopDownPlayer player;
         [SerializeField] private MapManager map;
+        [SerializeField] private FishingEnergy energy;
+        [SerializeField] private FishingGame.Inventory.Backpack backpack;
+        [SerializeField] private FishingGame.Equipment.EquipmentLoadout loadout;
+        [SerializeField] private float castEnergyCost = 8f;
 
         [Header("Thời gian")]
         [SerializeField] private Vector2 waitTimeRange = new(1.5f, 5f);
@@ -39,6 +43,11 @@ namespace FishingGame.Core
         /// <summary>Thông tin lần câu vừa xong (đã đặt trước khi OnCatchResult phát).</summary>
         public FishQuality LastQuality { get; private set; }
         public int LastLength { get; private set; }
+        /// <summary>Lần câu vừa rồi dây bị đứt (cá thoát).</summary>
+        public bool LastLineSnapped { get; private set; }
+        /// <summary>Lý do không quăng được (để HUD báo), rỗng nếu quăng được.</summary>
+        public string CastBlockReason =>
+            energy != null && energy.Current < castEnergyCost ? "Mệt quá, nghỉ một lát rồi hãy quăng câu..." : "";
 
         private FishData _hookedFish;
 
@@ -71,6 +80,7 @@ namespace FishingGame.Core
             {
                 // Có người chơi trên map thì chỉ quăng câu được khi đứng quay mặt ra nước
                 if (player != null && !player.IsFacingWater) return;
+                if (CastBlockReason.Length > 0) return;
                 Cast();
             }
             else if (State == FishingState.Bite) Hook();
@@ -79,13 +89,16 @@ namespace FishingGame.Core
         public void Cast()
         {
             StopAllCoroutines();
+            if (energy != null) energy.TrySpend(castEnergyCost);
+            if (backpack != null && loadout != null) backpack.ConsumeBait(loadout.Get(FishingGame.Data.EquipmentSlot.Bait));
             StartCoroutine(WaitForBite());
         }
 
         private IEnumerator WaitForBite()
         {
             SetState(FishingState.Waiting);
-            yield return new WaitForSeconds(UnityEngine.Random.Range(waitTimeRange.x, waitTimeRange.y));
+            float bite = 1f - Mathf.Clamp(playerStats.Get(StatType.BiteSpeed), -0.5f, 0.7f);   // mồi tốt = cá cắn sớm
+            yield return new WaitForSeconds(UnityEngine.Random.Range(waitTimeRange.x, waitTimeRange.y) * bite);
 
             _hookedFish = FishSelector.Pick(fishPool, playerStats.Get(StatType.Luck),
                 map != null && map.Current != null ? map.Current.id : null);
@@ -104,6 +117,7 @@ namespace FishingGame.Core
 
         private void HandleFinished(bool caught)
         {
+            LastLineSnapped = minigame.LineSnapped;
             if (caught && _hookedFish != null)
             {
                 CaughtThisRun.Add(_hookedFish);

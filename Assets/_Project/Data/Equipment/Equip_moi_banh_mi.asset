@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8527c9eecdaf97c4d9b36d03d50e7b62, type: 3}
+  m_Name: Equip_moi_banh_mi
+  m_EditorClassIdentifier: 
+  id: moi_banh_mi
+  displayName: "M\u1ED3i b\xE1nh m\xEC"
+  slot: 2
+  icon: {fileID: 21300000, guid: 8206bb01024c76b4cb923f1e19da903a, type: 3}
+  description: "M\u1ED3i \u0111\u1EAFt ti\u1EC1n: c\xE1 c\u1EAFn r\u1EA5t nhanh v\xE0
+    d\u1EC5 b\u1EAFt."
+  price: 80
+  startStack: 0
+  modifiers:
+  - stat: 12
+    type: 0
+    value: 0.5
+  - stat: 3
+    type: 1
+    value: 0.15

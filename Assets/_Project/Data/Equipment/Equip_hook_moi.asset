@@ -19,6 +19,7 @@ MonoBehaviour:
   description: "M\u1ED3i gi\u1EA3 l\u1EA5p l\xE1nh: thanh ti\u1EBFn tr\xECnh \u0111\u1EA7y
     nhanh h\u01A1n khi c\xE1 n\u1EB1m trong thanh."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 3
     type: 1

@@ -16,8 +16,9 @@ MonoBehaviour:
   displayName: "Phao g\u1ED7"
   slot: 3
   icon: {fileID: 21300000, guid: 3d5698326ee18aa4f8e15fa7d51fc1ea, type: 3}
-  description: 
+  description: "Phao g\u1ED7 nh\u1ECF, n\u1ED5i \u1ED5n \u0111\u1ECBnh."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 0
     type: 0

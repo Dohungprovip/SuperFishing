@@ -16,8 +16,10 @@ MonoBehaviour:
   displayName: "C\u1EA7n tre"
   slot: 0
   icon: {fileID: 21300000, guid: 365daf4666c44f94aa3e21d35a27ebdc, type: 3}
-  description: 
+  description: "C\u1EA7n tre \u0111\u01A1n gi\u1EA3n, \u0111\u1EE7 d\xF9ng cho ng\u01B0\u1EDDi
+    m\u1EDBi."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 1
     type: 0

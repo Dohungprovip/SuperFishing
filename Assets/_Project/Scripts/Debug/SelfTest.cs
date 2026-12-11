@@ -54,7 +54,9 @@ namespace FishingGame.DevTools
             yield return new WaitForSeconds(0.15f); Shot("5_bite");
             var cam = Camera.main;
             minigame.Begin(Resources.FindObjectsOfTypeAll<FishData>()[0]);
-            yield return new WaitForSeconds(1.5f);
+            var en = FindObjectOfType<FishingGame.Core.FishingEnergy>();
+            for (int i = 0; i < 40; i++) { en.Pull(0.05f); yield return null; }   // giả lập giữ nút kéo ~2s
+            yield return new WaitForSeconds(0.8f);
             Shot("6_reel");
 
             // balo: thêm vài con cá rồi mở bằng phím tắt (giả lập bằng cách gọi hàm)
@@ -68,6 +70,9 @@ namespace FishingGame.DevTools
             if (legend != null) { bag.Add(legend, 1, FishQuality.Gold, 112); FindObjectOfType<FishingGame.UI.BackpackUI>().SelectFish(legend); }
             yield return new WaitForSeconds(0.6f);
             Shot("7_backpack");
+            FindObjectOfType<FishingGame.UI.BackpackUI>().OpenShop();
+            yield return new WaitForSeconds(0.5f);
+            Shot("8_shop");
             Debug.Log("SELFTEST_DONE");
             Application.Quit();
         }

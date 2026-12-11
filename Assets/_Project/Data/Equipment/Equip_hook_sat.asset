@@ -19,6 +19,7 @@ MonoBehaviour:
   description: "Ng\u1EA1nh gi\u1EEF c\xE1 ch\u1EAFc h\u01A1n: c\xE1 ra kh\u1ECFi
     thanh \xEDt b\u1ECB t\u1EE5t ti\u1EBFn tr\xECnh."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 4
     type: 0

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8527c9eecdaf97c4d9b36d03d50e7b62, type: 3}
+  m_Name: Equip_phao_xanh
+  m_EditorClassIdentifier: 
+  id: phao_xanh
+  displayName: Phao xanh
+  slot: 3
+  icon: {fileID: 21300000, guid: ca958ae51458355498ada8de76c36db6, type: 3}
+  description: "Phao to h\u01A1n, \u0111\u1EE1 m\u1ECFi tay khi k\xE9o."
+  price: 100
+  startStack: 0
+  modifiers:
+  - stat: 0
+    type: 0
+    value: 0.05
+  - stat: 9
+    type: 1
+    value: -0.1

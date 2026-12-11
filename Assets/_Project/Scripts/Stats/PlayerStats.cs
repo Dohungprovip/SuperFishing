@@ -25,6 +25,11 @@ namespace FishingGame.Stats
             new BaseStat { stat = StatType.FishSlow, value = 0f },
             new BaseStat { stat = StatType.Luck, value = 0f },
             new BaseStat { stat = StatType.EventChance, value = 0.25f },
+            new BaseStat { stat = StatType.MaxEnergy, value = 100f },
+            new BaseStat { stat = StatType.EnergyDrain, value = 9f },
+            new BaseStat { stat = StatType.EnergyRegen, value = 6f },
+            new BaseStat { stat = StatType.LineStrength, value = 100f },
+            new BaseStat { stat = StatType.BiteSpeed, value = 0f },
         };
 
         public StatSheet Sheet { get; } = new StatSheet();

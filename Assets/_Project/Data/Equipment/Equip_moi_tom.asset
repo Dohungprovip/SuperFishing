@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8527c9eecdaf97c4d9b36d03d50e7b62, type: 3}
+  m_Name: Equip_moi_tom
+  m_EditorClassIdentifier: 
+  id: moi_tom
+  displayName: "M\u1ED3i t\xF4m"
+  slot: 2
+  icon: {fileID: 21300000, guid: a498f09b21a9148498f07c32084c9914, type: 3}
+  description: "C\xE1 th\xEDch m\xF9i t\xF4m: c\u1EAFn c\xE2u s\u1EDBm h\u01A1n."
+  price: 40
+  startStack: 0
+  modifiers:
+  - stat: 12
+    type: 0
+    value: 0.3
+  - stat: 6
+    type: 0
+    value: 0.1

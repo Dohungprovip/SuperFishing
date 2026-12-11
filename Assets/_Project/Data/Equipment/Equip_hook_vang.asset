@@ -19,6 +19,7 @@ MonoBehaviour:
   description: "D\u1EC5 g\u1EB7p c\xE1 hi\u1EBFm v\xE0 c\xE1 huy\u1EC1n tho\u1EA1i
     h\u01A1n."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 6
     type: 0

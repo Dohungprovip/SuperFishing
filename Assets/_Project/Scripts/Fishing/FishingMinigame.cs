@@ -12,6 +12,7 @@ namespace FishingGame.Fishing
     public class FishingMinigame : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
+        [SerializeField] private FishingGame.Core.FishingEnergy energy;
         [SerializeField] private float startProgress = 0.3f;
         [SerializeField] private float progressDecay = 0.18f;
         [SerializeField] private float bounce = 0.4f;
@@ -33,6 +34,10 @@ namespace FishingGame.Fishing
         public bool Perfect => OutOfBarTime <= 0.6f;
         /// <summary>Chất lượng theo độ ổn định: hoàn hảo = Vàng, ít sơ sảy = Bạc, còn lại = Thường.</summary>
         public FishQuality Quality => Perfect ? FishQuality.Gold : OutOfBarTime <= 3f ? FishQuality.Silver : FishQuality.Normal;
+        /// <summary>Độ căng còn lại của dây, 0..1. Về 0 là dây đứt, cá thoát.</summary>
+        public float Tension => _tensionMax > 0f ? Mathf.Clamp01(_tension / _tensionMax) : 1f;
+        public bool LineSnapped { get; private set; }
+        private float _tension, _tensionMax;
         public bool FishInBar => Mathf.Abs(FishPosition - BarPosition) <= BarSize * 0.5f;
 
         private float _barVelocity;
@@ -52,6 +57,9 @@ namespace FishingGame.Fishing
             _retargetTimer = 0f;
             Progress = startProgress;
             OutOfBarTime = 0f;
+            LineSnapped = false;
+            _tensionMax = _tension = Mathf.Max(10f, Stat(StatType.LineStrength));
+            if (energy != null) energy.RegenScale = 0.5f;
             IsPaused = false;
             IsRunning = true;
             OnStarted?.Invoke();
@@ -69,6 +77,11 @@ namespace FishingGame.Fishing
             if (!IsRunning || IsPaused) return;
             float dt = Time.deltaTime;
             bool holding = Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space);
+            if (energy != null && holding)
+            {
+                if (energy.CanPull) energy.Pull(dt);
+                else holding = false;                     // kiệt sức: không kéo được
+            }
 
             UpdateBar(dt, holding);
             UpdateFish(dt);
@@ -80,7 +93,13 @@ namespace FishingGame.Fishing
                 Progress -= progressDecay * (1f - Mathf.Clamp01(Stat(StatType.EscapeResist))) * dt;
             }
 
+            // Độ căng dây: cá giằng ngoài thanh thì dây tụt (cá càng khó càng mạnh), vào lại thanh thì dây nghỉ.
+            float diff = CurrentFish != null ? CurrentFish.difficulty / 100f : 0.3f;
+            if (FishInBar) _tension = Mathf.Min(_tensionMax, _tension + 8f * dt);
+            else _tension -= 14f * (0.4f + diff * 1.2f) * (1f - Mathf.Clamp(Stat(StatType.EscapeResist), 0f, 0.8f)) * dt;
+
             Progress = Mathf.Clamp01(Progress);
+            if (_tension <= 0f) { LineSnapped = true; Finish(false); return; }
             CheckFinish();
         }
 
@@ -156,6 +175,7 @@ namespace FishingGame.Fishing
         private void Finish(bool caught)
         {
             IsRunning = false;
+            if (energy != null) energy.RegenScale = 1f;
             OnFinished?.Invoke(caught);
         }
     }

@@ -647,6 +647,7 @@ namespace FishingGame.EditorTools
         {
             public List<FishData> fish = new();
             public List<EquipmentData> equipment = new();
+            public List<EquipmentData> shop = new();
             public List<FishingEventData> events = new();
         }
 
@@ -774,6 +775,47 @@ namespace FishingGame.EditorTools
                 new StatModifier(StatType.Luck, ModifierType.Flat, 0.6f)));
             d.equipment.Add(EquipDesc("hook_moi", "Mồi giả xoay", "Mồi giả lấp lánh: thanh tiến trình đầy nhanh hơn khi cá nằm trong thanh.", EquipmentSlot.Hook,
                 new StatModifier(StatType.CatchRate, ModifierType.Percent, 0.2f)));
+
+            // giá + số lần quăng của món có sẵn (mồi giun: 20 lần đầu tiên, gói bán 10 lần)
+            void Cost(EquipmentData e, int price, int stack = 0, string desc = null)
+            {
+                e.price = price; e.startStack = stack;
+                if (desc != null) e.description = desc;
+                EditorUtility.SetDirty(e);
+            }
+            Cost(d.equipment[0], 0, 0, "Cần tre đơn giản, đủ dùng cho người mới.");
+            Cost(d.equipment[1], 0, 0, "Dây cước mảnh, tạm bền. Chống cá tuột một chút.");
+            Cost(d.equipment[2], 15, 20, "Giun đất tươi. Khởi đầu có 20 lần quăng.");
+            Cost(d.equipment[3], 0, 0, "Phao gỗ nhỏ, nổi ổn định.");
+
+            // ---- đồ câu bán ở cửa hàng: mỗi loại thêm 3 món (cùng món có sẵn = 4 món)
+            // Dây: độ bền (LineStrength) là "máu" của dây khi cá giằng; dây tốt chịu được cá khó hơn.
+            EquipmentData Shop(string id, string name, string desc, EquipmentSlot slot, int price, int stack, params StatModifier[] mods)
+            {
+                var e = EquipDesc(id, name, desc, slot, mods);
+                Cost(e, price, stack);
+                d.shop.Add(e);
+                return e;
+            }
+            StatModifier M(StatType t, float v, ModifierType mt = ModifierType.Flat) => new(t, mt, v);
+            Shop("day_ben", "Dây bện", "Bện nhiều sợi: chịu giằng tốt hơn dây cước.", EquipmentSlot.Line, 120, 0,
+                M(StatType.LineStrength, 40f), M(StatType.EscapeResist, 0.1f));
+            Shop("day_thep", "Dây thép", "Rất khó đứt nhưng nặng tay, kéo tốn sức hơn.", EquipmentSlot.Line, 300, 0,
+                M(StatType.LineStrength, 90f), M(StatType.EnergyDrain, 0.1f, ModifierType.Percent));
+            Shop("day_to_vang", "Dây tơ vàng", "Nhẹ, bền và trơn: kéo đỡ tốn sức, ít bị tuột.", EquipmentSlot.Line, 600, 0,
+                M(StatType.LineStrength, 60f), M(StatType.EscapeResist, 0.25f), M(StatType.EnergyDrain, -0.1f, ModifierType.Percent));
+            Shop("phao_xanh", "Phao xanh", "Phao to hơn, đỡ mỏi tay khi kéo.", EquipmentSlot.Bobber, 100, 0,
+                M(StatType.BarSize, 0.05f), M(StatType.EnergyDrain, -0.1f, ModifierType.Percent));
+            Shop("phao_tim", "Phao tím", "Phao êm, giúp hồi sức nhanh khi nghỉ giữa các lần kéo.", EquipmentSlot.Bobber, 250, 0,
+                M(StatType.BarSize, 0.04f), M(StatType.EnergyRegen, 3f));
+            Shop("phao_vang", "Phao vàng", "Phao xịn: thanh dài, kéo nhẹ và hơi may mắn.", EquipmentSlot.Bobber, 550, 0,
+                M(StatType.BarSize, 0.07f), M(StatType.Luck, 0.2f), M(StatType.EnergyDrain, -0.15f, ModifierType.Percent));
+            Shop("moi_tom", "Mồi tôm", "Cá thích mùi tôm: cắn câu sớm hơn.", EquipmentSlot.Bait, 40, 0,
+                M(StatType.BiteSpeed, 0.3f), M(StatType.Luck, 0.1f));
+            Shop("moi_com", "Mồi cơm nắm", "Vừa là mồi vừa là bữa phụ: hồi sức nhanh hơn.", EquipmentSlot.Bait, 35, 0,
+                M(StatType.EnergyRegen, 3f), M(StatType.CatchRate, 0.05f, ModifierType.Percent));
+            Shop("moi_banh_mi", "Mồi bánh mì", "Mồi đắt tiền: cá cắn rất nhanh và dễ bắt.", EquipmentSlot.Bait, 80, 0,
+                M(StatType.BiteSpeed, 0.5f), M(StatType.CatchRate, 0.15f, ModifierType.Percent));
 
             FishingEventData Ev(string id, string title, string desc, bool positive, params EventChoice[] choices)
             {
@@ -932,8 +974,11 @@ namespace FishingGame.EditorTools
             Set(loadout, "line", data.equipment[1]);
             Set(loadout, "bait", data.equipment[2]);
             Set(loadout, "bobber", data.equipment[3]);
+            var energy = sys.AddComponent<FishingEnergy>();
+            Set(energy, "playerStats", stats);
             var minigame = sys.AddComponent<FishingMinigame>();
             Set(minigame, "playerStats", stats);
+            Set(minigame, "energy", energy);
             var events = sys.AddComponent<RandomEventSystem>();
             Set(events, "playerStats", stats);
             Set(events, "minigame", minigame);
@@ -945,11 +990,16 @@ namespace FishingGame.EditorTools
             Set(fishing, "fishPool", data.fish);
             Set(fishing, "player", mover);
             Set(fishing, "map", mapManager);
+            Set(fishing, "energy", energy);
+            Set(fishing, "loadout", loadout);
 
             // balo: dữ liệu (cá + đồ câu đang có). Trang bị đang dùng ở EquipmentLoadout.
             var backpack = sys.AddComponent<Backpack>();
             Set(backpack, "fishing", fishing);
             Set(backpack, "ownedEquipment", data.equipment);
+            Set(backpack, "shopCatalog", data.shop);
+            Set(fishing, "backpack", backpack);
+            Set(loadout, "backpack", backpack);
 
             // --- UI
             var es = new GameObject("EventSystem");
@@ -990,7 +1040,7 @@ namespace FishingGame.EditorTools
             Set(hud, "hintText", hint);
 
             // bảng chỉ số (giấy da, góc dưới-trái)
-            var statsPanel = UI("Stats", ct, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 16), new Vector2(270, 290));
+            var statsPanel = UI("Stats", ct, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 16), new Vector2(270, 390));
             Sliced(statsPanel, "panel_parchment", Color.white);
             var statsTitle = Text(UI("Title", statsPanel, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(-60, 34)),
                 "Chỉ số", 25, TextAlignmentOptions.Center);
@@ -998,7 +1048,7 @@ namespace FishingGame.EditorTools
             var statsDiv = UI("Divider", statsPanel, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(144, 15));
             Sliced(statsDiv, "divider", Color.white).type = Image.Type.Simple;
             var statsText = Text(UI("Text", statsPanel, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0, -34), new Vector2(-64, -112)),
-                "", 18, TextAlignmentOptions.TopLeft);
+                "", 16, TextAlignmentOptions.TopLeft);
             statsText.color = ink;
             var statsUI = statsPanel.gameObject.AddComponent<StatsPanelUI>();
             Set(statsUI, "playerStats", stats);
@@ -1062,6 +1112,14 @@ namespace FishingGame.EditorTools
             Set(evUI, "choiceButtonPrefab", ChoiceButtonPrefab());
 
             // balo (phím B / I): giao diện tự dựng khi chạy, nằm dưới Canvas
+            var bars = canvasGo.AddComponent<ResourceBarsUI>();
+            Set(bars, "energy", energy);
+            Set(bars, "minigame", minigame);
+            Set(bars, "backpack", backpack);
+            Set(bars, "loadout", loadout);
+            Set(bars, "darkSprite", UiSprite("panel_dark"));
+            Set(bars, "whiteSprite", White);
+
             var bagUI = canvasGo.AddComponent<BackpackUI>();
             Set(bagUI, "backpack", backpack);
             Set(bagUI, "loadout", loadout);

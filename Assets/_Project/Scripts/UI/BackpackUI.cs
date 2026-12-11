@@ -35,6 +35,8 @@ namespace FishingGame.UI
         private EquipmentSlot _selSlot = EquipmentSlot.Hook;
         private FishData _selFish;
         private bool _built;
+        private bool _shopMode;
+        private TMP_Text _sellLabel, _shopLabel;
 
         public static string SlotName(EquipmentSlot s) => s switch
         {
@@ -87,13 +89,16 @@ namespace FishingGame.UI
         /// <summary>Chọn sẵn một loài cá để xem thông tin (dùng cho test).</summary>
         public void SelectFish(FishData f) { _selFish = f; Refresh(); }
 
+        /// <summary>Mở balo ở chế độ cửa hàng (dùng cho test).</summary>
+        public void OpenShop() { _shopMode = true; _selFish = null; if (!Backpack.IsOpen) SetOpen(true); else Refresh(); }
+
         public void Toggle() => SetOpen(!Backpack.IsOpen);
 
         private void SetOpen(bool open)
         {
             Backpack.IsOpen = open;
             _root.SetActive(open);
-            if (open) Refresh();
+            if (open) { _root.transform.SetAsLastSibling(); Refresh(); }
         }
 
         // ------------------------------------------------------------ dựng giao diện
@@ -162,7 +167,23 @@ namespace FishingGame.UI
 
             // ---- cột phải: cá
             _fishHeader = Label(TopLeft("FishHeader", rt, new Vector2(520, -92), new Vector2(440, 30)), "Cá trong balo", 23, TextAlignmentOptions.Left, Ink, true);
-            var scrollRt = TopLeft("FishScroll", rt, new Vector2(520, -126), new Vector2(432, 384));
+            // hàng nút: Bán hết cá / Cửa hàng
+            var sell = TopLeft("SellAll", rt, new Vector2(520, -124), new Vector2(214, 34));
+            var sellImg = Sliced(sell, buttonSprite, Color.white);
+            var sellBtn = sell.gameObject.AddComponent<Button>();
+            sellBtn.targetGraphic = sellImg;
+            sellBtn.onClick.AddListener(() => { backpack.SellAllFish(); _selFish = null; });
+            _sellLabel = Label(Rect("L", sell, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-8, -4)),
+                "Bán hết cá", 18, TextAlignmentOptions.Center, Ink, true);
+            var shop = TopLeft("Shop", rt, new Vector2(738, -124), new Vector2(214, 34));
+            var shopImg = Sliced(shop, buttonSprite, Color.white);
+            var shopBtn = shop.gameObject.AddComponent<Button>();
+            shopBtn.targetGraphic = shopImg;
+            shopBtn.onClick.AddListener(() => { _shopMode = !_shopMode; _selFish = null; Refresh(); });
+            _shopLabel = Label(Rect("L", shop, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-8, -4)),
+                "Cửa hàng", 18, TextAlignmentOptions.Center, Ink, true);
+
+            var scrollRt = TopLeft("FishScroll", rt, new Vector2(520, -164), new Vector2(432, 346));
             var bg = scrollRt.gameObject.AddComponent<Image>();
             bg.sprite = whiteSprite; bg.color = new Color(0.36f, 0.22f, 0.1f, 0.18f);
             scrollRt.gameObject.AddComponent<RectMask2D>();
@@ -229,7 +250,8 @@ namespace FishingGame.UI
             {
                 var slot = Slots[i];
                 var cur = loadout.Get(slot);
-                string text = $"<size=15><color=#6b4a2a>{SlotName(slot)}</color></size>\n<b>{(cur != null ? cur.displayName : "(trống)")}</b>";
+                string extra = slot == EquipmentSlot.Bait && cur != null ? $"  <size=17>x{backpack.BaitCount(cur)}</size>" : "";
+                string text = $"<size=15><color=#6b4a2a>{SlotName(slot)}</color></size>\n<b>{(cur != null ? cur.displayName : "(trống)")}</b>{extra}";
                 var b = MakeButton(_slotList, new Vector2(430, 50), cur != null ? cur.icon : null, text, slot == _selSlot, () =>
                 {
                     _selSlot = slot; _selFish = null; Refresh();
@@ -249,11 +271,17 @@ namespace FishingGame.UI
                 trig.onEnter = () => ShowEquip(it);
             }
 
+            _sellLabel.text = backpack.TotalFish > 0 ? $"Bán hết cá (+{backpack.TotalValue}g)" : "Bán hết cá";
+            _shopLabel.text = _shopMode ? "Về balo" : "Cửa hàng";
+
+            if (_shopMode) { RefreshShop(); return; }
+
             // cá
             Clear(_fishGrid);
             _fishHeader.text = backpack.TotalFish == 0
                 ? "Cá trong balo"
                 : $"Cá trong balo  <size=17>({backpack.TotalFish} con · {backpack.SpeciesCount} loài · {backpack.TotalValue}g)</size>";
+            _fishHeader.text += $"  <size=15>Tiền {backpack.Money}g</size>";
             foreach (var fish in backpack.Species)
             {
                 var f = fish;
@@ -280,6 +308,48 @@ namespace FishingGame.UI
             else ShowEquip(loadout.Get(_selSlot));
         }
 
+        // ------------------------------------------------------------ cửa hàng
+        private void RefreshShop()
+        {
+            Clear(_fishGrid);
+            _fishHeader.text = $"Cửa hàng  <size=17>(tiền: {backpack.Money}g)</size>";
+            foreach (var item in backpack.ShopCatalog)
+            {
+                var it = item;
+                bool bait = it.slot == EquipmentSlot.Bait;
+                bool owned = !bait && backpack.Owns(it);
+                var cell = Rect("Item", _fishGrid, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(64, 64));
+                var img = Sliced(cell, buttonSprite, owned ? new Color(0.7f, 0.7f, 0.7f) : backpack.Money >= it.price ? Color.white : new Color(1f, 0.8f, 0.75f));
+                var btn = cell.gameObject.AddComponent<Button>(); btn.targetGraphic = img;
+                btn.onClick.AddListener(() =>
+                {
+                    if (backpack.Buy(it)) ShowShopInfo(it, "Đã mua!");
+                    else ShowShopInfo(it, owned ? "Bạn đã có món này." : "Không đủ tiền.");
+                });
+                var tip = cell.gameObject.AddComponent<HoverTip>();
+                tip.onEnter = () => ShowShopInfo(it, null);
+                var ic = Rect("Icon", cell, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0, 5), new Vector2(-18, -22));
+                var ii = ic.gameObject.AddComponent<Image>(); ii.sprite = it.icon; ii.preserveAspect = true; ii.raycastTarget = false;
+                Label(Rect("Price", cell, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 1), new Vector2(0, 20)),
+                    owned ? "đã có" : it.price + "g", 15, TextAlignmentOptions.Center, Ink, true);
+            }
+            _info.text = "Chọn một món để xem. Bấm để mua. Mồi bán theo gói " + Backpack.BaitPackSize + " lần quăng.\nBán cá ở nút bên cạnh để có tiền.";
+        }
+
+        private void ShowShopInfo(EquipmentData e, string note)
+        {
+            var sb = new StringBuilder();
+            string unit = e.slot == EquipmentSlot.Bait ? $"gói {Backpack.BaitPackSize} lần: {e.price}g" : $"{e.price}g";
+            sb.Append($"<b>{e.displayName}</b>  <size=16><color=#d9c48a>({SlotName(e.slot)} · {unit})</color></size>\n");
+            if (!string.IsNullOrEmpty(e.description)) sb.Append(e.description + "\n");
+            var mods = new List<string>();
+            foreach (var m in e.modifiers) mods.Add(ModText(m));
+            sb.Append(mods.Count > 0 ? string.Join("   ·   ", mods) : "Không có chỉ số.");
+            if (note != null) { sb.Append("\n<color=#ffd84a>" + note + "</color>"); }
+            _info.text = sb.ToString();
+            if (note != null) _fishHeader.text = $"Cửa hàng  <size=17>(tiền: {backpack.Money}g)</size>";
+        }
+
         private void ShowEquip(EquipmentData e)
         {
             if (e == null) { _info.text = $"<b>{SlotName(_selSlot)}</b>: chưa trang bị gì."; return; }
@@ -289,6 +359,11 @@ namespace FishingGame.UI
             var mods = new List<string>();
             foreach (var m in e.modifiers) mods.Add(ModText(m));
             sb.Append(mods.Count > 0 ? string.Join("   ·   ", mods) : "Không có chỉ số.");
+            if (e.slot == EquipmentSlot.Bait)
+            {
+                int n = backpack.BaitCount(e);
+                sb.Append(n > 0 ? $"\nCòn {n} lần quăng (mỗi lần quăng tốn 1)." : "\n<color=#ff9a8a>Hết mồi: không còn tác dụng.</color>");
+            }
             _info.text = sb.ToString();
         }
 

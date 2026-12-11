@@ -18,6 +18,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 70f149c5b7f3186419deaa79dd28d23e, type: 3}
   description: "Phao xanh l\xE0m c\xE1 b\u01A1i ch\u1EADm l\u1EA1i m\u1ED9t ch\xFAt."
   price: 0
+  startStack: 0
   modifiers:
   - stat: 5
     type: 0
