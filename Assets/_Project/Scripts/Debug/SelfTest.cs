@@ -56,6 +56,18 @@ namespace FishingGame.DevTools
             minigame.Begin(Resources.FindObjectsOfTypeAll<FishData>()[0]);
             yield return new WaitForSeconds(1.5f);
             Shot("6_reel");
+
+            // balo: thêm vài con cá rồi mở bằng phím tắt (giả lập bằng cách gọi hàm)
+            var bag = FindObjectOfType<FishingGame.Inventory.Backpack>();
+            var fishAll = Resources.FindObjectsOfTypeAll<FishData>();
+            System.Array.Sort(fishAll, (a, b) => string.CompareOrdinal(a.id, b.id));
+            for (int i = 0; i < fishAll.Length; i += 3) bag.Add(fishAll[i], 1 + i % 4);
+            yield return new WaitForSeconds(0.3f);
+            FindObjectOfType<FishingGame.UI.BackpackUI>().Toggle();
+            var legend = System.Array.Find(fishAll, x => x.id == "fish_45");
+            if (legend != null) { bag.Add(legend, 1, FishQuality.Gold, 112); FindObjectOfType<FishingGame.UI.BackpackUI>().SelectFish(legend); }
+            yield return new WaitForSeconds(0.6f);
+            Shot("7_backpack");
             Debug.Log("SELFTEST_DONE");
             Application.Quit();
         }

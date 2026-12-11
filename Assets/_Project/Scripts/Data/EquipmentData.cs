@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace FishingGame.Data
 {
-    public enum EquipmentSlot { Rod, Line, Bait, Bobber }
+    public enum EquipmentSlot { Rod, Line, Bait, Bobber, Hook }
 
-    /// <summary>Cần, dây, mồi, phao: mỗi món cho chỉ số vĩnh viễn ở mọi lần câu.</summary>
+    /// <summary>Cần, dây, mồi, phao, lưỡi câu: mỗi món cho chỉ số vĩnh viễn ở mọi lần câu.</summary>
     [CreateAssetMenu(menuName = "Fishing/Equipment", fileName = "Equip_")]
     public class EquipmentData : ScriptableObject
     {

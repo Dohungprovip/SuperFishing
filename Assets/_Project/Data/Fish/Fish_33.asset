@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 412125cb8aee77d4e827fac2780ee669, type: 3}
+  m_Name: Fish_33
+  m_EditorClassIdentifier: 
+  id: fish_33
+  displayName: "C\xE1 ma xanh"
+  icon: {fileID: 21300000, guid: b6db3a27a046c594fb8b56a09b1c0bbc, type: 3}
+  description: "Trong m\u1EDD m\u1EDD, th\u01B0\u1EDDng n\u1EA5p \u1EDF n\u01B0\u1EDBc
+    t\u0129nh. B\u01A1i l\u1EDD \u0111\u1EDD nh\u01B0ng hay \u0111\u1ED5i h\u01B0\u1EDBng."
+  difficulty: 50
+  movement: 0
+  rarity: 1
+  spawnWeight: 6
+  habitats:
+  - lang
+  - duong_noi
+  - loi_di_a
+  - loi_di_b
+  minLuck: 0
+  minLength: 20
+  maxLength: 70
+  sellPrice: 120

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 412125cb8aee77d4e827fac2780ee669, type: 3}
+  m_Name: Fish_31
+  m_EditorClassIdentifier: 
+  id: fish_31
+  displayName: "C\xE1 n\xF3c v\xE0ng"
+  icon: {fileID: 21300000, guid: d32de6099d561a042b24a4725a7e6179, type: 3}
+  description: "Ph\u1ED3ng l\xEAn nh\u01B0 qu\u1EA3 b\xF3ng khi b\u1ECB d\u1ECDa.
+    Hay \u0111\u1EE9ng im r\u1ED3i lao v\u1ECDt r\u1EA5t nhanh."
+  difficulty: 80
+  movement: 2
+  rarity: 2
+  spawnWeight: 3
+  habitats:
+  - bai_bien_1
+  - bai_bien_2
+  - bai_bien_3
+  - bai_bien_4
+  minLuck: 0
+  minLength: 12
+  maxLength: 45
+  sellPrice: 200

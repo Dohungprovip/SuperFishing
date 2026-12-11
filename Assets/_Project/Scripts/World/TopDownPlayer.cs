@@ -200,7 +200,7 @@ namespace FishingGame.World
         {
             if (_pose != FishPose.None) { UpdateFishing(); return; }
 
-            Vector2 input = CanMove
+            Vector2 input = CanMove && !FishingGame.Inventory.Backpack.IsOpen
                 ? new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"))
                 : Vector2.zero;
 

@@ -20,4 +20,8 @@ MonoBehaviour:
   movement: 0
   rarity: 2
   spawnWeight: 3
+  habitats: []
+  minLuck: 0
+  minLength: 33
+  maxLength: 100
   sellPrice: 210

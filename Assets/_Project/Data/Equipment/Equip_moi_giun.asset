@@ -15,7 +15,7 @@ MonoBehaviour:
   id: moi_giun
   displayName: "M\u1ED3i giun"
   slot: 2
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 6ebcfe62e2b233948a51289e558db175, type: 3}
   description: 
   price: 0
   modifiers:

@@ -1,0 +1,95 @@
+using System;
+using System.Collections.Generic;
+using FishingGame.Core;
+using FishingGame.Data;
+using UnityEngine;
+
+namespace FishingGame.Inventory
+{
+    /// <summary>
+    /// Balo: chứa cá đã câu (gộp theo loài) và các món đồ câu đang sở hữu.
+    /// Phím mở balo xử lý ở BackpackUI; ở đây chỉ giữ dữ liệu.
+    /// </summary>
+    public class Backpack : MonoBehaviour
+    {
+        [SerializeField] private FishingController fishing;
+        [SerializeField] private List<EquipmentData> ownedEquipment = new();
+
+        /// <summary>True khi giao diện balo đang mở: chặn đi lại và quăng câu.</summary>
+        public static bool IsOpen { get; set; }
+
+        public IReadOnlyList<EquipmentData> OwnedEquipment => ownedEquipment;
+
+        private readonly List<FishData> _order = new();
+        private readonly Dictionary<FishData, int> _counts = new();
+
+        public event Action OnChanged;
+
+        public int TotalFish { get; private set; }
+        public int TotalValue { get; private set; }
+        public int SpeciesCount => _order.Count;
+
+        private void OnEnable()
+        {
+            if (fishing != null) fishing.OnCatchResult += HandleCatch;
+        }
+
+        private void OnDisable()
+        {
+            if (fishing != null) fishing.OnCatchResult -= HandleCatch;
+            IsOpen = false;
+        }
+
+        private void HandleCatch(FishData fish, bool caught)
+        {
+            if (caught && fish != null) Add(fish, 1, fishing.LastQuality, fishing.LastLength);
+        }
+
+        public static float QualityMultiplier(FishQuality q) => q switch
+        {
+            FishQuality.Silver => 1.25f, FishQuality.Gold => 1.5f, FishQuality.Iridium => 2f, _ => 1f,
+        };
+
+        public static string QualityName(FishQuality q) => q switch
+        {
+            FishQuality.Silver => "Bạc", FishQuality.Gold => "Vàng", FishQuality.Iridium => "Iridium", _ => "Thường",
+        };
+
+        private readonly Dictionary<FishData, int> _bestLength = new();
+        private readonly Dictionary<FishData, FishQuality> _bestQuality = new();
+
+        /// <summary>Con to nhất đã câu của loài này (cm), 0 nếu chưa có số đo.</summary>
+        public int BestLength(FishData fish) => fish != null && _bestLength.TryGetValue(fish, out var l) ? l : 0;
+        public FishQuality BestQuality(FishData fish) => fish != null && _bestQuality.TryGetValue(fish, out var q) ? q : FishQuality.Normal;
+
+        public void Add(FishData fish, int amount = 1, FishQuality quality = FishQuality.Normal, int length = 0)
+        {
+            if (fish == null || amount <= 0) return;
+            if (!_counts.ContainsKey(fish)) { _counts[fish] = 0; _order.Add(fish); }
+            _counts[fish] += amount;
+            TotalFish += amount;
+            TotalValue += Mathf.RoundToInt(fish.sellPrice * QualityMultiplier(quality)) * amount;
+            if (length > BestLength(fish)) _bestLength[fish] = length;
+            if (!_bestQuality.TryGetValue(fish, out var bq) || quality > bq) _bestQuality[fish] = quality;
+            OnChanged?.Invoke();
+        }
+
+        public int CountOf(FishData fish) => fish != null && _counts.TryGetValue(fish, out var c) ? c : 0;
+
+        /// <summary>Các loài đã câu được, xếp theo thứ tự câu lần đầu.</summary>
+        public IReadOnlyList<FishData> Species => _order;
+
+        public IEnumerable<EquipmentData> OwnedOf(EquipmentSlot slot)
+        {
+            foreach (var e in ownedEquipment)
+                if (e != null && e.slot == slot) yield return e;
+        }
+
+        public void AddEquipment(EquipmentData item)
+        {
+            if (item == null || ownedEquipment.Contains(item)) return;
+            ownedEquipment.Add(item);
+            OnChanged?.Invoke();
+        }
+    }
+}

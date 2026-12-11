@@ -27,6 +27,12 @@ namespace FishingGame.Fishing
         public float BarSize => Mathf.Clamp(Stat(StatType.BarSize), 0.05f, 0.9f);
         public float FishPosition { get; private set; }
         public float Progress { get; private set; }
+        /// <summary>Tổng thời gian (giây) cá nằm ngoài thanh trong lần câu này.</summary>
+        public float OutOfBarTime { get; private set; }
+        /// <summary>Câu "hoàn hảo" kiểu Stardew: cá gần như không rời thanh.</summary>
+        public bool Perfect => OutOfBarTime <= 0.6f;
+        /// <summary>Chất lượng theo độ ổn định: hoàn hảo = Vàng, ít sơ sảy = Bạc, còn lại = Thường.</summary>
+        public FishQuality Quality => Perfect ? FishQuality.Gold : OutOfBarTime <= 3f ? FishQuality.Silver : FishQuality.Normal;
         public bool FishInBar => Mathf.Abs(FishPosition - BarPosition) <= BarSize * 0.5f;
 
         private float _barVelocity;
@@ -45,6 +51,7 @@ namespace FishingGame.Fishing
             _fishVelocity = 0f;
             _retargetTimer = 0f;
             Progress = startProgress;
+            OutOfBarTime = 0f;
             IsPaused = false;
             IsRunning = true;
             OnStarted?.Invoke();
@@ -67,7 +74,11 @@ namespace FishingGame.Fishing
             UpdateFish(dt);
 
             if (FishInBar) Progress += Stat(StatType.CatchRate) * dt;
-            else Progress -= progressDecay * (1f - Mathf.Clamp01(Stat(StatType.EscapeResist))) * dt;
+            else
+            {
+                OutOfBarTime += dt;
+                Progress -= progressDecay * (1f - Mathf.Clamp01(Stat(StatType.EscapeResist))) * dt;
+            }
 
             Progress = Mathf.Clamp01(Progress);
             CheckFinish();
@@ -83,37 +94,54 @@ namespace FishingGame.Fishing
             if (BarPosition > 1f - half) { BarPosition = 1f - half; _barVelocity = 0f; }
         }
 
+        // Hành vi cá theo Stardew: độ khó càng cao cá càng nhanh, đổi hướng nhanh và nhảy xa.
+        //   Smooth  = bơi đều, hiếm khi đổi hướng gấp.
+        //   Mixed   = trộn nhiều kiểu, thỉnh thoảng lao một cú.
+        //   Dart    = đứng yên rồi lao vọt qua nửa khung (Pufferfish, Glacierfish...).
+        //   Sinker  = hay lặn xuống đáy, Floater = hay nổi lên đỉnh.
+        private float _dartCooldown;
+
         private void UpdateFish(float dt)
         {
             float diff = CurrentFish != null ? CurrentFish.difficulty / 100f : 0.3f;
             float slow = 1f - Mathf.Clamp(Stat(StatType.FishSlow), 0f, 0.8f);
+            var move = CurrentFish != null ? CurrentFish.movement : FishMovement.Mixed;
 
             _retargetTimer -= dt;
             if (_retargetTimer <= 0f)
             {
-                _fishTarget = PickTarget(diff);
-                _retargetTimer = UnityEngine.Random.Range(0.4f, 1.6f) * (1.2f - diff);
+                _fishTarget = PickTarget(diff, move);
+                float interval = UnityEngine.Random.Range(0.4f, 1.6f) * (1.2f - diff);
+                if (move == FishMovement.Smooth) interval *= 1.6f;
+                _retargetTimer = interval;
             }
 
             float accel = Mathf.Lerp(1.5f, 9f, diff) * slow;
-            if (CurrentFish != null && CurrentFish.movement == FishMovement.Dart &&
-                UnityEngine.Random.value < diff * dt * 2f)
-                _fishVelocity += UnityEngine.Random.Range(-1f, 1f) * 2f; // lao vọt
+            if (move == FishMovement.Smooth) accel *= 0.7f;
+
+            _dartCooldown -= dt;
+            bool darts = move == FishMovement.Dart || (move == FishMovement.Mixed && diff > 0.45f);
+            if (darts && _dartCooldown <= 0f && UnityEngine.Random.value < (move == FishMovement.Dart ? 0.9f : 0.35f) * diff * dt * 2f)
+            {
+                float dir = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+                _fishVelocity += dir * Mathf.Lerp(1.5f, 4.5f, diff) * slow;   // lao vọt
+                _dartCooldown = Mathf.Lerp(1.4f, 0.5f, diff);
+            }
 
             _fishVelocity += (_fishTarget - FishPosition) * accel * dt;
             _fishVelocity *= Mathf.Pow(0.1f, dt); // giảm dần vận tốc
             FishPosition = Mathf.Clamp01(FishPosition + _fishVelocity * dt);
         }
 
-        private float PickTarget(float diff)
+        private float PickTarget(float diff, FishMovement move)
         {
             float jump = UnityEngine.Random.Range(-1f, 1f) * Mathf.Lerp(0.2f, 0.8f, diff);
             float t = FishPosition + jump;
-            switch (CurrentFish != null ? CurrentFish.movement : FishMovement.Mixed)
+            switch (move)
             {
                 case FishMovement.Smooth: t = FishPosition + jump * 0.5f; break;
-                case FishMovement.Sinker: t -= 0.15f; break;
-                case FishMovement.Floater: t += 0.15f; break;
+                case FishMovement.Sinker: t -= 0.15f + 0.1f * diff; break;
+                case FishMovement.Floater: t += 0.15f + 0.1f * diff; break;
             }
             return Mathf.Clamp01(t);
         }

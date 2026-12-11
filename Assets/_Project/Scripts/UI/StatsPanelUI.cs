@@ -20,7 +20,7 @@ namespace FishingGame.UI
 
         private void OnDestroy() => playerStats.Sheet.OnChanged -= Refresh;
 
-        private static string Label(StatType t) => t switch
+        public static string Label(StatType t) => t switch
         {
             StatType.BarSize => "Độ dài thanh",
             StatType.ReelPower => "Lực kéo",

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: can_tre
   displayName: "C\u1EA7n tre"
   slot: 0
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 365daf4666c44f94aa3e21d35a27ebdc, type: 3}
   description: 
   price: 0
   modifiers:

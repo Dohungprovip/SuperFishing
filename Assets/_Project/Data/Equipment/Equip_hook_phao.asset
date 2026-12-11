@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8527c9eecdaf97c4d9b36d03d50e7b62, type: 3}
+  m_Name: Equip_hook_phao
+  m_EditorClassIdentifier: 
+  id: hook_phao
+  displayName: "L\u01B0\u1EE1i phao b\u1EABy"
+  slot: 4
+  icon: {fileID: 21300000, guid: 70f149c5b7f3186419deaa79dd28d23e, type: 3}
+  description: "Phao xanh l\xE0m c\xE1 b\u01A1i ch\u1EADm l\u1EA1i m\u1ED9t ch\xFAt."
+  price: 0
+  modifiers:
+  - stat: 5
+    type: 0
+    value: 0.12

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 412125cb8aee77d4e827fac2780ee669, type: 3}
+  m_Name: Fish_48
+  m_EditorClassIdentifier: 
+  id: fish_48
+  displayName: "C\xE1 \u0111u\u1ED1i \u0111i\u1EC7n"
+  icon: {fileID: 21300000, guid: fe3c1ef5cc68d064d8a1d8a9f404533d, type: 3}
+  description: "Gi\u1EADt nh\u1EB9 khi ch\u1EA1m v\xE0o. Hay n\u1ED5i l\xEAn r\u1ED3i
+    l\u1EB7n xu\u1ED1ng."
+  difficulty: 60
+  movement: 4
+  rarity: 1
+  spawnWeight: 6
+  habitats:
+  - bai_bien_1
+  - bai_bien_2
+  - bai_bien_3
+  - bai_bien_4
+  minLuck: 0
+  minLength: 40
+  maxLength: 140
+  sellPrice: 160

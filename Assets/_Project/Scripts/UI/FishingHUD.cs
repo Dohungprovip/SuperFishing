@@ -35,7 +35,8 @@ namespace FishingGame.UI
         private void HandleCatch(FishData fish, bool caught)
         {
             string name = fish != null ? fish.displayName : "cá";
-            _result = caught ? $"Câu được <b>{name}</b>! (tổng {fishing.CaughtThisRun.Count} con)" : $"{name} đã sổng mất...";
+            string q = fishing.LastQuality == FishQuality.Normal ? "" : $" [{FishingGame.Inventory.Backpack.QualityName(fishing.LastQuality)}]";
+            _result = caught ? $"Câu được <b>{name}</b>{q} dài {fishing.LastLength} cm! (tổng {fishing.CaughtThisRun.Count} con)" : $"{name} đã sổng mất...";
             _resultTimer = 3f;
         }
 
@@ -50,7 +51,7 @@ namespace FishingGame.UI
                 FishingState.Reeling => "Giữ Space / chuột trái để kéo thanh xanh trùm lên con cá",
                 _ => _resultTimer > 0f ? _result
                     : player != null && player.IsFacingWater ? "Nhấn Space / chuột trái để quăng câu"
-                    : "WASD / mũi tên để đi. Đứng sát mép nước và quay mặt ra nước để câu."
+                    : "WASD / mũi tên để đi · Đứng sát mép nước để câu · B / I: mở balo"
             };
         }
     }

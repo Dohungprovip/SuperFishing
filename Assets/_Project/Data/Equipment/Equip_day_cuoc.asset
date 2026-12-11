@@ -15,7 +15,7 @@ MonoBehaviour:
   id: day_cuoc
   displayName: "D\xE2y c\u01B0\u1EDBc"
   slot: 1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cee3bcbe6a7fa2447aef206ed3847594, type: 3}
   description: 
   price: 0
   modifiers:

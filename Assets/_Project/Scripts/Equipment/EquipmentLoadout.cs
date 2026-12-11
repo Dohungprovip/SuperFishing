@@ -14,6 +14,7 @@ namespace FishingGame.Equipment
         [SerializeField] private EquipmentData line;
         [SerializeField] private EquipmentData bait;
         [SerializeField] private EquipmentData bobber;
+        [SerializeField] private EquipmentData hook;
 
         public event Action OnLoadoutChanged;
 
@@ -25,6 +26,7 @@ namespace FishingGame.Equipment
             EquipmentSlot.Line => line,
             EquipmentSlot.Bait => bait,
             EquipmentSlot.Bobber => bobber,
+            EquipmentSlot.Hook => hook,
             _ => null
         };
 
@@ -37,6 +39,7 @@ namespace FishingGame.Equipment
                 case EquipmentSlot.Line: line = item; break;
                 case EquipmentSlot.Bait: bait = item; break;
                 case EquipmentSlot.Bobber: bobber = item; break;
+                case EquipmentSlot.Hook: hook = item; break;
             }
             Apply();
         }
@@ -44,7 +47,7 @@ namespace FishingGame.Equipment
         public void Apply()
         {
             var all = new List<StatModifier>();
-            foreach (var item in new[] { rod, line, bait, bobber })
+            foreach (var item in new[] { rod, line, bait, bobber, hook })
                 if (item != null) all.AddRange(item.modifiers);
 
             playerStats.Sheet.SetPermanent(all);

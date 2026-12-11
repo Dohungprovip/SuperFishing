@@ -24,6 +24,7 @@ namespace FishingGame.Core
         [SerializeField] private List<FishData> fishPool = new();
         [Tooltip("Để trống nếu chỉ test mini-game, không cần map")]
         [SerializeField] private TopDownPlayer player;
+        [SerializeField] private MapManager map;
 
         [Header("Thời gian")]
         [SerializeField] private Vector2 waitTimeRange = new(1.5f, 5f);
@@ -34,6 +35,10 @@ namespace FishingGame.Core
 
         public event Action<FishingState> OnStateChanged;
         public event Action<FishData, bool> OnCatchResult;
+
+        /// <summary>Thông tin lần câu vừa xong (đã đặt trước khi OnCatchResult phát).</summary>
+        public FishQuality LastQuality { get; private set; }
+        public int LastLength { get; private set; }
 
         private FishData _hookedFish;
 
@@ -58,6 +63,7 @@ namespace FishingGame.Core
 
         private void Update()
         {
+            if (FishingGame.Inventory.Backpack.IsOpen) return;   // đang mở balo
             bool pressed = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
             if (!pressed) return;
 
@@ -81,7 +87,8 @@ namespace FishingGame.Core
             SetState(FishingState.Waiting);
             yield return new WaitForSeconds(UnityEngine.Random.Range(waitTimeRange.x, waitTimeRange.y));
 
-            _hookedFish = FishSelector.Pick(fishPool, playerStats.Get(StatType.Luck));
+            _hookedFish = FishSelector.Pick(fishPool, playerStats.Get(StatType.Luck),
+                map != null && map.Current != null ? map.Current.id : null);
             SetState(FishingState.Bite);
             yield return new WaitForSeconds(biteWindow);
 
@@ -97,7 +104,14 @@ namespace FishingGame.Core
 
         private void HandleFinished(bool caught)
         {
-            if (caught && _hookedFish != null) CaughtThisRun.Add(_hookedFish);
+            if (caught && _hookedFish != null)
+            {
+                CaughtThisRun.Add(_hookedFish);
+                LastQuality = minigame.Quality;
+                // cá to nhỏ ngẫu nhiên trong khoảng của loài; câu hoàn hảo hay ra con to
+                float t = Mathf.Clamp01(UnityEngine.Random.value * 0.7f + (minigame.Perfect ? 0.3f : 0f));
+                LastLength = Mathf.RoundToInt(Mathf.Lerp(_hookedFish.minLength, _hookedFish.maxLength, t));
+            }
             OnCatchResult?.Invoke(_hookedFish, caught);
             SetState(FishingState.Result);
         }

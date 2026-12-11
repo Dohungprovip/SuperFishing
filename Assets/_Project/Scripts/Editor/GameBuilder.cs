@@ -7,6 +7,7 @@ using FishingGame.Data;
 using FishingGame.Equipment;
 using FishingGame.Events;
 using FishingGame.Fishing;
+using FishingGame.Inventory;
 using FishingGame.Stats;
 using FishingGame.UI;
 using FishingGame.World;
@@ -368,6 +369,9 @@ namespace FishingGame.EditorTools
 
             foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/Fish", "*.png"))
                 PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single).SaveAndReimport();
+            foreach (var dir in new[] { "Items", "Equipment" })
+                foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/" + dir, "*.png"))
+                    PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single).SaveAndReimport();
 
             // UI pixel-art: 1 pixel ảnh = 3 đơn vị canvas, có viền 9-slice
             var borders = new Dictionary<string, int>
@@ -653,6 +657,47 @@ namespace FishingGame.EditorTools
             "Cá kiếm", "Cá mập con", "Cá nóc", "Cá ngựa", "Cá mặt trăng", "Cá vàng", "Cá rồng", "Cá huyền thoại", "Cá ma", "Cá thần"
         };
 
+        static readonly string[] Sea = { "bai_bien_1", "bai_bien_2", "bai_bien_3", "bai_bien_4" };
+        static readonly string[] Fresh = { "lang", "duong_noi", "loi_di_a", "loi_di_b" };
+
+        // 20 loài cá mới (sprite fish_31..50), dựa trên cơ chế cá của Stardew Valley:
+        // độ khó 1-100, kiểu bơi (Smooth/Mixed/Dart/Sinker/Floater), độ hiếm, nơi sống, cỡ cá.
+        // Cột: tên, mô tả, độ khó, kiểu bơi, độ hiếm, trọng số, giá, nơi sống, Luck tối thiểu, cm tối thiểu/tối đa
+        struct NewFish
+        {
+            public string name, desc; public int diff; public FishMovement move; public Rarity rarity;
+            public float weight; public int price; public string[] home; public float minLuck; public int minCm, maxCm;
+        }
+
+        static NewFish NF(string name, string desc, int diff, FishMovement move, Rarity rarity, float weight, int price,
+                          string[] home, float minLuck, int minCm, int maxCm) =>
+            new() { name = name, desc = desc, diff = diff, move = move, rarity = rarity, weight = weight, price = price,
+                    home = home, minLuck = minLuck, minCm = minCm, maxCm = maxCm };
+
+        static readonly NewFish[] NewFishes =
+        {
+            NF("Cá nóc vàng", "Phồng lên như quả bóng khi bị dọa. Hay đứng im rồi lao vọt rất nhanh.", 80, FishMovement.Dart, Rarity.Rare, 3, 200, Sea, 0f, 12, 45),
+            NF("Bạch tuộc", "Tám cái vòi trơn tuột, khó giữ trong thanh câu.", 95, FishMovement.Mixed, Rarity.Rare, 2, 150, Sea, 0f, 30, 110),
+            NF("Cá ma xanh", "Trong mờ mờ, thường nấp ở nước tĩnh. Bơi lờ đờ nhưng hay đổi hướng.", 50, FishMovement.Mixed, Rarity.Uncommon, 6, 120, Fresh, 0f, 20, 70),
+            NF("Lươn vàng", "Dài và trơn, bơi uốn lượn đều đặn nên rất dễ đoán.", 70, FishMovement.Smooth, Rarity.Uncommon, 7, 85, Sea, 0f, 40, 120),
+            NF("Mực nang", "Hay lặn xuống đáy khi bị kéo.", 75, FishMovement.Sinker, Rarity.Uncommon, 7, 80, Sea, 0f, 15, 60),
+            NF("Mực nửa đêm", "Phát sáng nhẹ trong nước sâu. Chỉ cắn câu khi có chút may mắn.", 55, FishMovement.Sinker, Rarity.Rare, 3, 100, Sea, 0.3f, 20, 55),
+            NF("Cá hồi hư không", "Màu tím sẫm như bóng tối. Ít khi nổi lên mặt nước.", 80, FishMovement.Mixed, Rarity.Rare, 2, 150, Fresh, 0.3f, 30, 85),
+            NF("Cá bơn trắng", "Nằm dẹp dưới đáy, bơi chậm. Món ăn quen thuộc của dân biển.", 50, FishMovement.Sinker, Rarity.Common, 14, 80, Sea, 0f, 25, 90),
+            NF("Lươn dung nham", "Sống ở nơi nước nóng ran. Bơi mượt nhưng rất nhanh, kéo cực mệt.", 90, FishMovement.Smooth, Rarity.Legendary, 1, 700, Sea, 0.6f, 60, 160),
+            NF("Cá cát", "Màu cát, lẫn vào đáy biển. Hay lao ngang bất ngờ.", 65, FishMovement.Dart, Rarity.Uncommon, 7, 75, Sea, 0f, 15, 50),
+            NF("Cá vược miệng rộng", "Cá nước ngọt phổ biến, bơi thất thường nhưng không quá nhanh.", 50, FishMovement.Mixed, Rarity.Common, 14, 100, Fresh, 0f, 25, 80),
+            NF("Cá đá", "Giống hòn đá rêu phủ. Nặng và hay chìm xuống.", 55, FishMovement.Sinker, Rarity.Uncommon, 6, 300, Fresh, 0f, 20, 55),
+            NF("Cá bơn đốm", "Có đốm cam trên lưng. Nấp dưới đáy cát.", 50, FishMovement.Sinker, Rarity.Common, 14, 100, Sea, 0f, 20, 60),
+            NF("Cá chép tím", "Chỉ hay lên cắn câu vào lúc trời sẩm tối. Bơi đều, nhẹ nhàng.", 55, FishMovement.Smooth, Rarity.Uncommon, 8, 150, Fresh, 0f, 30, 75),
+            NF("Cá cần câu", "Huyền thoại nước ngọt, treo một chiếc đèn nhỏ trước đầu. Cực khó tìm.", 85, FishMovement.Smooth, Rarity.Legendary, 1, 900, Fresh, 0.6f, 70, 150),
+            NF("Cá đỏ thẫm", "Huyền thoại của biển, đỏ như than hồng. Chạy loạn xạ khắp thanh câu.", 95, FishMovement.Mixed, Rarity.Legendary, 1, 1500, Sea, 0.6f, 55, 120),
+            NF("Cá băng", "Chỉ xuất hiện ở vùng nước lạnh nhất. Đứng im rồi lao vọt khó lường.", 100, FishMovement.Dart, Rarity.Legendary, 1, 1000, Fresh, 0.6f, 60, 140),
+            NF("Cá đuối điện", "Giật nhẹ khi chạm vào. Hay nổi lên rồi lặn xuống.", 60, FishMovement.Floater, Rarity.Uncommon, 6, 160, Sea, 0f, 40, 140),
+            NF("Tôm đồng", "Nhỏ xíu, dễ bắt nhất trong các loài mới.", 25, FishMovement.Smooth, Rarity.Common, 18, 60, Fresh, 0f, 5, 15),
+            NF("Cá chép đột biến", "Một con cá chép phát sáng kỳ lạ, rất khỏe nhưng bơi đều.", 80, FishMovement.Smooth, Rarity.Legendary, 1, 1000, Fresh, 0.6f, 50, 110),
+        };
+
         static T Asset<T>(string path) where T : ScriptableObject
         {
             var a = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -681,14 +726,37 @@ namespace FishingGame.EditorTools
                 f.rarity = i < 12 ? Rarity.Common : i < 22 ? Rarity.Uncommon : i < 28 ? Rarity.Rare : Rarity.Legendary;
                 f.spawnWeight = f.rarity switch { Rarity.Common => 20, Rarity.Uncommon => 8, Rarity.Rare => 3, _ => 1 };
                 f.sellPrice = 10 + i * 8;
+                f.habitats = new string[0];
+                f.minLuck = 0f;
+                f.minLength = 8 + i; f.maxLength = 25 + i * 3;
+                EditorUtility.SetDirty(f);
+                d.fish.Add(f);
+            }
+            for (int i = 0; i < NewFishes.Length; i++)
+            {
+                var n = NewFishes[i];
+                int num = 31 + i;
+                var f = Asset<FishData>($"{Root}/Data/Fish/Fish_{num:00}.asset");
+                f.id = $"fish_{num:00}";
+                f.displayName = n.name;
+                f.description = n.desc;
+                f.icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/Sprites/Fish/fish_{num:00}.png");
+                f.difficulty = n.diff; f.movement = n.move; f.rarity = n.rarity;
+                f.spawnWeight = n.weight; f.sellPrice = n.price;
+                f.habitats = n.home; f.minLuck = n.minLuck;
+                f.minLength = n.minCm; f.maxLength = n.maxCm;
                 EditorUtility.SetDirty(f);
                 d.fish.Add(f);
             }
 
-            EquipmentData Equip(string id, string name, EquipmentSlot slot, params StatModifier[] mods)
+            EquipmentData Equip(string id, string name, EquipmentSlot slot, params StatModifier[] mods) =>
+                EquipDesc(id, name, "", slot, mods);
+            EquipmentData EquipDesc(string id, string name, string desc, EquipmentSlot slot, params StatModifier[] mods)
             {
                 var e = Asset<EquipmentData>($"{Root}/Data/Equipment/Equip_{id}.asset");
-                e.id = id; e.displayName = name; e.slot = slot;
+                e.id = id; e.displayName = name; e.slot = slot; e.description = desc;
+                e.icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/Sprites/Items/{id}.png")
+                      ?? AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/Sprites/Equipment/{id}.png");
                 e.modifiers = mods.ToList();
                 EditorUtility.SetDirty(e);
                 return e;
@@ -697,6 +765,15 @@ namespace FishingGame.EditorTools
             d.equipment.Add(Equip("day_cuoc", "Dây cước", EquipmentSlot.Line, new StatModifier(StatType.EscapeResist, ModifierType.Flat, 0.15f)));
             d.equipment.Add(Equip("moi_giun", "Mồi giun", EquipmentSlot.Bait, new StatModifier(StatType.CatchRate, ModifierType.Percent, 0.1f)));
             d.equipment.Add(Equip("phao_go", "Phao gỗ", EquipmentSlot.Bobber, new StatModifier(StatType.BarSize, ModifierType.Flat, 0.03f)));
+            // 4 lưỡi câu (sprite lấy từ Fish ST): mỗi cái một kiểu hỗ trợ như đồ câu Stardew
+            d.equipment.Add(EquipDesc("hook_sat", "Lưỡi sắt có ngạnh", "Ngạnh giữ cá chắc hơn: cá ra khỏi thanh ít bị tụt tiến trình.", EquipmentSlot.Hook,
+                new StatModifier(StatType.EscapeResist, ModifierType.Flat, 0.15f), new StatModifier(StatType.BarSize, ModifierType.Flat, 0.02f)));
+            d.equipment.Add(EquipDesc("hook_phao", "Lưỡi phao bẫy", "Phao xanh làm cá bơi chậm lại một chút.", EquipmentSlot.Hook,
+                new StatModifier(StatType.FishSlow, ModifierType.Flat, 0.12f)));
+            d.equipment.Add(EquipDesc("hook_vang", "Móc vàng săn kho báu", "Dễ gặp cá hiếm và cá huyền thoại hơn.", EquipmentSlot.Hook,
+                new StatModifier(StatType.Luck, ModifierType.Flat, 0.6f)));
+            d.equipment.Add(EquipDesc("hook_moi", "Mồi giả xoay", "Mồi giả lấp lánh: thanh tiến trình đầy nhanh hơn khi cá nằm trong thanh.", EquipmentSlot.Hook,
+                new StatModifier(StatType.CatchRate, ModifierType.Percent, 0.2f)));
 
             FishingEventData Ev(string id, string title, string desc, bool positive, params EventChoice[] choices)
             {
@@ -867,6 +944,12 @@ namespace FishingGame.EditorTools
             Set(fishing, "eventSystem", events);
             Set(fishing, "fishPool", data.fish);
             Set(fishing, "player", mover);
+            Set(fishing, "map", mapManager);
+
+            // balo: dữ liệu (cá + đồ câu đang có). Trang bị đang dùng ở EquipmentLoadout.
+            var backpack = sys.AddComponent<Backpack>();
+            Set(backpack, "fishing", fishing);
+            Set(backpack, "ownedEquipment", data.equipment);
 
             // --- UI
             var es = new GameObject("EventSystem");
@@ -977,6 +1060,16 @@ namespace FishingGame.EditorTools
             Set(evUI, "descriptionText", desc);
             Set(evUI, "choiceContainer", choices);
             Set(evUI, "choiceButtonPrefab", ChoiceButtonPrefab());
+
+            // balo (phím B / I): giao diện tự dựng khi chạy, nằm dưới Canvas
+            var bagUI = canvasGo.AddComponent<BackpackUI>();
+            Set(bagUI, "backpack", backpack);
+            Set(bagUI, "loadout", loadout);
+            Set(bagUI, "panelSprite", UiSprite("panel_parchment"));
+            Set(bagUI, "darkSprite", UiSprite("panel_dark"));
+            Set(bagUI, "buttonSprite", UiSprite("button"));
+            Set(bagUI, "dividerSprite", UiSprite("divider"));
+            Set(bagUI, "whiteSprite", White);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
