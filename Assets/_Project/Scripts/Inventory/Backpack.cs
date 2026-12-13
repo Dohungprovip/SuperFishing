@@ -34,8 +34,28 @@ namespace FishingGame.Inventory
             int gain = TotalValue;
             if (gain <= 0 && TotalFish == 0) return 0;
             Money += gain;
-            _order.Clear(); _counts.Clear(); _bestLength.Clear(); _bestQuality.Clear();
+            _order.Clear(); _counts.Clear(); _bestLength.Clear(); _bestQuality.Clear(); _value.Clear();
             TotalFish = 0; TotalValue = 0;
+            OnChanged?.Invoke();
+            return gain;
+        }
+
+        private readonly Dictionary<FishData, int> _value = new();
+
+        /// <summary>Số tiền nhận được nếu bán hết loài này.</summary>
+        public int ValueOf(FishData fish) => fish != null && _value.TryGetValue(fish, out var v) ? v : 0;
+
+        /// <summary>Bán toàn bộ cá của một loài, trả về số tiền nhận được.</summary>
+        public int SellSpecies(FishData fish)
+        {
+            int count = CountOf(fish);
+            if (count <= 0) return 0;
+            int gain = ValueOf(fish);
+            Money += gain;
+            TotalValue -= gain;
+            TotalFish -= count;
+            _order.Remove(fish); _counts.Remove(fish); _value.Remove(fish);
+            _bestLength.Remove(fish); _bestQuality.Remove(fish);
             OnChanged?.Invoke();
             return gain;
         }
@@ -128,7 +148,9 @@ namespace FishingGame.Inventory
             if (!_counts.ContainsKey(fish)) { _counts[fish] = 0; _order.Add(fish); }
             _counts[fish] += amount;
             TotalFish += amount;
-            TotalValue += Mathf.RoundToInt(fish.sellPrice * QualityMultiplier(quality)) * amount;
+            int value = Mathf.RoundToInt(fish.sellPrice * QualityMultiplier(quality)) * amount;
+            _value[fish] = ValueOf(fish) + value;
+            TotalValue += value;
             if (length > BestLength(fish)) _bestLength[fish] = length;
             if (!_bestQuality.TryGetValue(fish, out var bq) || quality > bq) _bestQuality[fish] = quality;
             OnChanged?.Invoke();

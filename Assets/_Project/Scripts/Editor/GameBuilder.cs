@@ -79,6 +79,8 @@ namespace FishingGame.EditorTools
             var objPrefabs = BuildObjectPrefabs();
             BuildPropPrefabs();
             var mapPrefabs = BuildMapPrefabs(maps, tiles, objPrefabs);
+            SetupPierreShop();
+            RefreshMapTiles();
             var data = BuildData();
             BuildScene(mapPrefabs, data);
             AssetDatabase.SaveAssets();
@@ -118,6 +120,7 @@ namespace FishingGame.EditorTools
         public static void CaptureMaps()
         {
             Directory.CreateDirectory("Logs/Shots");
+            EditorSceneManager.OpenScene(Root + "/Scenes/Game.unity");   // không tạo được scene phụ khi đang ở scene chưa lưu
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             foreach (var path in Directory.GetFiles(MapPrefabs, "*.prefab"))
             {
@@ -564,6 +567,96 @@ namespace FishingGame.EditorTools
             gp.cellSizing = GridPalette.CellSizing.Automatic;
             AssetDatabase.AddObjectToAsset(gp, saved);
             AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("FishingGame/Sửa map/Tiệm Pierre's (pierre_shop)")] static void E9() => EditMap("pierre_shop");
+
+        const string ShopArt = Root + "/Art/Shop";
+
+        /// <summary>
+        /// Tiệm Pierre's: cửa vào ở làng + nền trong tiệm + quầy + NPC. Chỉ thêm phần còn thiếu,
+        /// không đụng tới những gì đã sửa tay trong map.
+        /// </summary>
+        static void SetupPierreShop()
+        {
+            var arts = new (string name, Vector2 pivot)[]
+                { ("interior", Vector2.zero), ("counter", Vector2.zero), ("pierre", new Vector2(0.5f, 0f)), ("portrait", new Vector2(0.5f, 0.5f)) };
+            foreach (var (name, pivot) in arts)
+            {
+                var imp = PixelImporter($"{ShopArt}/{name}.png", SpriteImportMode.Single);
+                var st = new TextureImporterSettings();
+                imp.ReadTextureSettings(st);
+                st.spriteAlignment = (int)SpriteAlignment.Custom;
+                imp.SetTextureSettings(st);
+                imp.spritePivot = pivot;
+                imp.SaveAndReimport();
+            }
+            Sprite Art(string n) => AssetDatabase.LoadAssetAtPath<Sprite>($"{ShopArt}/{n}.png");
+
+            // --- cửa tiệm ở Làng Chài (ô cột 36-37, hàng 24 = hai cánh cửa kính)
+            string villagePath = $"{MapPrefabs}/Map_lang.prefab";
+            var village = PrefabUtility.LoadPrefabContents(villagePath);
+            var view = village.GetComponent<MapView>();
+            if (view.GetComponentsInChildren<MapPortalZone>(true).All(z => z.target != "pierre_shop"))
+            {
+                int h = view.Data.height;
+                var door = new GameObject("Portal_pierre_shop");
+                door.transform.SetParent(village.transform.Find("Portals"), false);
+                door.transform.localPosition = new Vector3(36, h - 24 - 1, 0);
+                var zone = door.AddComponent<MapPortalZone>();
+                zone.target = "pierre_shop"; zone.spawn = "door"; zone.size = new Vector2Int(2, 1);
+
+                var spawn = new GameObject("pierre_door");
+                spawn.transform.SetParent(village.transform.Find("Spawns"), false);
+                spawn.transform.localPosition = new Vector3(37 + 0.5f, h - 25 - 0.5f, 0);
+
+                var collision = village.transform.Find("Collision").GetComponent<Tilemap>();
+                foreach (int col in new[] { 36, 37 })
+                    foreach (int row in new[] { 24, 25 })
+                        collision.SetTile(new Vector3Int(col, h - 1 - row, 0), null);
+                PrefabUtility.SaveAsPrefabAsset(village, villagePath);
+            }
+            PrefabUtility.UnloadPrefabContents(village);
+
+            // --- trong tiệm
+            string shopPath = $"{MapPrefabs}/Map_pierre_shop.prefab";
+            var shop = PrefabUtility.LoadPrefabContents(shopPath);
+            if (shop.transform.Find("Room") == null)
+            {
+                SpriteRenderer Add(string name, string art, Vector3 pos, int order)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(shop.transform, false);
+                    go.transform.localPosition = pos;
+                    var r = go.AddComponent<SpriteRenderer>();
+                    r.sprite = Art(art);
+                    r.sortingOrder = order;
+                    r.spriteSortPoint = SpriteSortPoint.Pivot;
+                    return r;
+                }
+                Add("Room", "interior", Vector3.zero, -30);
+                // quầy và Pierre cùng lớp với người chơi: xếp trước/sau theo trục Y
+                Add("Counter", "counter", new Vector3(42f / 16f, 15f - 92f / 16f, 0), 0);
+                Add("Pierre", "pierre", new Vector3(57f / 16f, 15f - 72f / 16f, 0), 0).gameObject.AddComponent<ShopKeeper>();
+                PrefabUtility.SaveAsPrefabAsset(shop, shopPath);
+            }
+            PrefabUtility.UnloadPrefabContents(shop);
+        }
+
+        /// <summary>
+        /// Tilemap lưu sẵn sprite của từng ô. Map sửa tay trên máy khác có thể còn giữ ID cũ
+        /// (ô hiện đen), nên làm mới lại từ Tile asset; ô đã vẽ không đổi.
+        /// </summary>
+        static void RefreshMapTiles()
+        {
+            foreach (var file in Directory.GetFiles(MapPrefabs, "*.prefab"))
+            {
+                string path = file.Replace('\\', '/');
+                var root = PrefabUtility.LoadPrefabContents(path);
+                foreach (var tm in root.GetComponentsInChildren<Tilemap>(true)) tm.RefreshAllTiles();
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         [MenuItem("FishingGame/5. Mở Tile Palette (vẽ map)")]
@@ -1080,6 +1173,7 @@ namespace FishingGame.EditorTools
             var statsUI = statsPanel.gameObject.AddComponent<StatsPanelUI>();
             Set(statsUI, "playerStats", stats);
             Set(statsUI, "text", statsText);
+            Set(statsUI, "buttonSprite", UiSprite("button"));
 
             // mini-game: khung giấy da bên phải; nước + thanh xanh trong khung gỗ; cột tiến trình bên cạnh
             var mgRoot = UI("Minigame", ct, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(210, 560));
@@ -1170,6 +1264,15 @@ namespace FishingGame.EditorTools
             Set(menu, "dividerSprite", UiSprite("divider"));
             Set(menu, "frameSprite", UiSprite("progress_frame"));
             Set(menu, "whiteSprite", White);
+
+            var shopUI = canvasGo.AddComponent<ShopUI>();
+            Set(shopUI, "backpack", backpack);
+            Set(shopUI, "player", player.transform);
+            Set(shopUI, "portrait", AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/Shop/portrait.png"));
+            Set(shopUI, "panelSprite", UiSprite("panel_parchment"));
+            Set(shopUI, "darkSprite", UiSprite("panel_dark"));
+            Set(shopUI, "buttonSprite", UiSprite("button"));
+            Set(shopUI, "whiteSprite", White);
 
             var bagUI = canvasGo.AddComponent<BackpackUI>();
             Set(bagUI, "backpack", backpack);

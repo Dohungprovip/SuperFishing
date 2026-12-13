@@ -73,8 +73,12 @@ namespace FishingGame.Core
         private void Update()
         {
             if (FishingGame.Inventory.Backpack.IsOpen) return;   // đang mở balo
-            if (FishingGame.UI.GameMenuUI.IsOpen) return;        // đang ở menu
-            bool pressed = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
+            if (FishingGame.UI.GameMenuUI.IsOpen || FishingGame.UI.ShopUI.IsOpen) return;        // đang ở menu
+            // bấm chuột lên nút giao diện (balo, ẩn chỉ số...) thì không tính là quăng câu
+            var ui = UnityEngine.EventSystems.EventSystem.current;
+            bool overButton = ui != null && ui.IsPointerOverGameObject()
+                              && (State == FishingState.Idle || State == FishingState.Result);
+            bool pressed = (Input.GetMouseButtonDown(0) && !overButton) || Input.GetKeyDown(KeyCode.Space);
             if (!pressed) return;
 
             if (State == FishingState.Idle || State == FishingState.Result)

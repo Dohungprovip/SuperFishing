@@ -49,7 +49,8 @@ namespace FishingGame.UI
                 FishingState.Waiting => "Đang chờ cá cắn câu...",
                 FishingState.Bite => "<color=#ffd84a><b>CÁ CẮN CÂU! Nhấn Space / chuột trái!</b></color>",
                 FishingState.Reeling => "Giữ Space / chuột trái để kéo thanh xanh trùm lên con cá",
-                _ => _resultTimer > 0f ? _result
+                _ => ShopUI.CanTalk ? "<color=#ffd84a><b>Nhấn E để mua bán với Pierre</b></color>"
+                    : _resultTimer > 0f ? _result
                     : player != null && player.IsFacingWater
                         ? (fishing.CastBlockReason.Length > 0 ? "<color=#ff9a8a>" + fishing.CastBlockReason + "</color>" : "Nhấn Space / chuột trái để quăng câu")
                     : "WASD / mũi tên để đi · Đứng sát mép nước để câu · B / I: mở balo"

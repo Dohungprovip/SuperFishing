@@ -80,11 +80,38 @@ namespace FishingGame.DevTools
             if (legend != null) { bag.Add(legend, 1, FishQuality.Gold, 112); FindObjectOfType<FishingGame.UI.BackpackUI>().SelectFish(legend); }
             yield return new WaitForSeconds(0.6f);
             Shot("7_backpack");
-            FindObjectOfType<FishingGame.UI.BackpackUI>().OpenShop();
-            yield return new WaitForSeconds(0.5f);
-            Shot("8_shop");
-            yield return new WaitForSeconds(0.3f);
             FindObjectOfType<FishingGame.UI.BackpackUI>().Toggle();
+
+            // đi vào tiệm Pierre's bằng chính cửa ở làng
+            map.Load("lang", "pierre_door");
+            yield return new WaitForSeconds(0.8f);
+            Shot("8_door");
+            yield return new WaitForSeconds(0.3f);
+            player.transform.position += new Vector3(0f, 1f, 0f);        // bước vào ô cửa
+            yield return new WaitForSeconds(0.8f);
+            Debug.Log("SELFTEST_MAP " + map.Current.id);
+            Shot("9_inside");
+            yield return new WaitForSeconds(0.3f);
+            player.transform.position = map.CellCenter(3, 6);            // trước quầy
+            yield return new WaitForSeconds(0.6f);
+            Debug.Log("SELFTEST_CANTALK " + FishingGame.UI.ShopUI.CanTalk);
+            Shot("10_counter");
+            yield return new WaitForSeconds(0.3f);
+            var shop = FindObjectOfType<FishingGame.UI.ShopUI>();
+            shop.Open();
+            yield return new WaitForSeconds(0.5f);
+            Shot("11_buy");
+            yield return new WaitForSeconds(0.3f);
+            shop.ShowSellTab();
+            yield return new WaitForSeconds(0.5f);
+            Shot("12_sell");
+            yield return new WaitForSeconds(0.3f);
+            shop.Close();
+            FindObjectOfType<FishingGame.UI.StatsPanelUI>().Toggle();
+            yield return new WaitForSeconds(0.5f);
+            Shot("13_nostats");
+            yield return new WaitForSeconds(0.3f);
+            FindObjectOfType<FishingGame.UI.StatsPanelUI>().Toggle();
             menu.OpenPause();
             yield return new WaitForSecondsRealtime(0.5f);
             Shot("m3_pause");

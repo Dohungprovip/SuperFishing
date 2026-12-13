@@ -66,7 +66,8 @@ namespace FishingGame.UI
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
             if (_settings.activeSelf) CloseSettings();
             else if (_pause.activeSelf) Resume();
-            else if (!_title.activeSelf && !Backpack.IsOpen && BackpackUI.ClosedFrame != Time.frameCount) OpenPause();
+            else if (!_title.activeSelf && !Backpack.IsOpen && !ShopUI.IsOpen
+                     && BackpackUI.ClosedFrame != Time.frameCount && ShopUI.ClosedFrame != Time.frameCount) OpenPause();
         }
 
         // ------------------------------------------------------------ chuyển màn
