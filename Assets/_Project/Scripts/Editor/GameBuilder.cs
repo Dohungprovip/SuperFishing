@@ -14,6 +14,7 @@ using FishingGame.World;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.U2D.Sprites;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -257,7 +258,30 @@ namespace FishingGame.EditorTools
                 }).ToArray();
 #pragma warning restore 618
                 imp.SaveAndReimport();
+                StableSpriteIds(imp);
             }
+        }
+
+        // Cách cắt bằng imp.spritesheet để ID = 0 cho ô mới, mỗi máy tự sinh một ID khác
+        // -> clone về thì Tile trỏ vào sprite không tồn tại (palette/map trống). Gán ID cố định theo tên ô.
+        static void StableSpriteIds(TextureImporter imp)
+        {
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            var data = factory.GetSpriteEditorDataProviderFromObject(imp);
+            data.InitSpriteEditorDataProvider();
+            var names = data.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            var rects = data.GetSpriteRects();
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                foreach (var r in rects)
+                {
+                    var hash = md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes("tile/" + r.name));
+                    r.spriteID = new GUID(System.BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant());
+                }
+            data.SetSpriteRects(rects);
+            names.SetNameFileIdPairs(rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)).ToArray());
+            data.Apply();
+            imp.SaveAndReimport();
         }
 
         const string PropSprites = Root + "/Art/Sprites/Props";
