@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace FishingGame.World
 {
-    /// <summary>
-    /// Đổi map bằng cách tạo prefab map tương ứng (Prefabs/World/Maps) và xoá map cũ.
-    /// Va chạm, nước, cổng chuyển map đọc từ MapView.Data của prefab.
-    /// </summary>
     public class MapManager : MonoBehaviour
     {
         [SerializeField] private MapView[] mapPrefabs;
@@ -54,7 +50,6 @@ namespace FishingGame.World
             OnMapLoaded?.Invoke(Current);
         }
 
-        // ---------- Toạ độ: 1 ô = 1 unit, ô (x,row) có tâm tại (x+0.5, height-row-0.5)
         public Vector3 CellCenter(int x, int row) =>
             transform.position + new Vector3(x + 0.5f, Current.height - row - 0.5f, 0f);
 

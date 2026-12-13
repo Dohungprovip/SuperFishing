@@ -3,10 +3,6 @@ using System.Collections.Generic;
 
 namespace FishingGame.Stats
 {
-    /// <summary>
-    /// Bảng chỉ số = chỉ số gốc + chỉ số vĩnh viễn (trang bị) + chỉ số tạm thời (sự kiện trong chuyến câu).
-    /// Công thức: (base + tổng Flat) * (1 + tổng Percent)
-    /// </summary>
     public class StatSheet
     {
         private readonly Dictionary<StatType, float> _base = new();
@@ -23,7 +19,6 @@ namespace FishingGame.Stats
             OnChanged?.Invoke();
         }
 
-        /// <summary>Gọi mỗi khi thay trang bị: cần, dây, mồi, phao.</summary>
         public void SetPermanent(IEnumerable<StatModifier> modifiers)
         {
             _permanent.Clear();
@@ -31,7 +26,6 @@ namespace FishingGame.Stats
             OnChanged?.Invoke();
         }
 
-        /// <summary>Chỉ số nhận từ sự kiện ngẫu nhiên, tồn tại tới hết chuyến câu.</summary>
         public void AddRunModifier(StatModifier modifier)
         {
             _run.Add(modifier);

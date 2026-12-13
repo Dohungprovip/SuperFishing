@@ -4,16 +4,6 @@ using UnityEngine.Tilemaps;
 
 namespace FishingGame.World
 {
-    /// <summary>
-    /// Gắn trên prefab map. Mọi thứ sửa tay được ngay trong prefab (Open Prefab):
-    ///  - Ground / Ground2 / Decor / Front: vẽ tile bằng Tile Palette.
-    ///  - Objects: kéo thả / xoá / nhân bản prefab cây, bụi.
-    ///  - Collision: tilemap đỏ, ô nào có tile là ĐI KHÔNG ĐƯỢC.
-    ///  - Water: tilemap xanh, ô nào có tile là NƯỚC (đứng cạnh để câu cá).
-    ///  - Portals: mỗi con là một cổng (MapPortalZone), di chuyển / đổi cỡ / đổi đích.
-    ///  - Spawns: mỗi con là một điểm xuất hiện, tên trùng với "spawn" của cổng.
-    /// 1 ô = 1 unit; gốc map ở góc dưới-trái của prefab.
-    /// </summary>
     public class MapView : MonoBehaviour
     {
         [SerializeField] private string mapId;
@@ -32,12 +22,10 @@ namespace FishingGame.World
 
         private void Awake()
         {
-            // lớp đánh dấu chỉ để nhìn trong editor, ẩn khi chơi
             foreach (var t in new[] { collisionTilemap, waterTilemap })
                 if (t != null && t.TryGetComponent<TilemapRenderer>(out var r)) r.enabled = false;
         }
 
-        /// <summary>Đọc lại các tilemap / cổng / điểm xuất hiện thành dữ liệu va chạm cho game.</summary>
         private MapData Bake()
         {
             var d = new MapData

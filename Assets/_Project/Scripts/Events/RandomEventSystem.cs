@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace FishingGame.Events
 {
-    /// <summary>
-    /// Trong lúc kéo cá, cứ mỗi checkInterval giây sẽ tung xúc xắc theo EventChance.
-    /// Khi ra sự kiện: tạm dừng mini-game, UI hiện lựa chọn, người chơi chọn thì nhận chỉ số.
-    /// </summary>
     public class RandomEventSystem : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
@@ -37,7 +33,6 @@ namespace FishingGame.Events
             _eventsThisCatch = 0;
         }
 
-        /// <summary>Gọi khi bắt đầu chuyến câu mới.</summary>
         public void ResetRun() => _usedThisRun.Clear();
 
         private void Update()
@@ -87,7 +82,6 @@ namespace FishingGame.Events
             OnEventStarted?.Invoke(e);
         }
 
-        /// <summary>UI gọi khi người chơi bấm một lựa chọn.</summary>
         public void Choose(int index)
         {
             if (CurrentEvent == null || index < 0 || index >= CurrentEvent.choices.Count) return;

@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace FishingGame.Fishing
 {
-    /// <summary>
-    /// Mini-game giữ thanh câu trùm lên con cá. Mọi vị trí chuẩn hoá 0 (đáy) .. 1 (đỉnh).
-    /// Giữ chuột trái hoặc Space để kéo thanh lên, thả ra thì thanh rơi xuống.
-    /// </summary>
     public class FishingMinigame : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
@@ -18,23 +14,19 @@ namespace FishingGame.Fishing
         [SerializeField] private float bounce = 0.4f;
 
         public event Action OnStarted;
-        public event Action<bool> OnFinished; // true = câu được
+        public event Action<bool> OnFinished;
 
         public bool IsRunning { get; private set; }
         public bool IsPaused { get; set; }
         public FishData CurrentFish { get; private set; }
 
-        public float BarPosition { get; private set; }  // tâm thanh
+        public float BarPosition { get; private set; }
         public float BarSize => Mathf.Clamp(Stat(StatType.BarSize), 0.05f, 0.9f);
         public float FishPosition { get; private set; }
         public float Progress { get; private set; }
-        /// <summary>Tổng thời gian (giây) cá nằm ngoài thanh trong lần câu này.</summary>
         public float OutOfBarTime { get; private set; }
-        /// <summary>Câu "hoàn hảo" kiểu Stardew: cá gần như không rời thanh.</summary>
         public bool Perfect => OutOfBarTime <= 0.6f;
-        /// <summary>Chất lượng theo độ ổn định: hoàn hảo = Vàng, ít sơ sảy = Bạc, còn lại = Thường.</summary>
         public FishQuality Quality => Perfect ? FishQuality.Gold : OutOfBarTime <= 3f ? FishQuality.Silver : FishQuality.Normal;
-        /// <summary>Độ căng còn lại của dây, 0..1. Về 0 là dây đứt, cá thoát.</summary>
         public float Tension => _tensionMax > 0f ? Mathf.Clamp01(_tension / _tensionMax) : 1f;
         public bool LineSnapped { get; private set; }
         private float _tension, _tensionMax;
@@ -65,7 +57,6 @@ namespace FishingGame.Fishing
             OnStarted?.Invoke();
         }
 
-        /// <summary>Dùng cho sự kiện ngẫu nhiên: cộng/trừ tiến trình ngay.</summary>
         public void AddProgress(float delta)
         {
             Progress = Mathf.Clamp01(Progress + delta);
@@ -80,7 +71,7 @@ namespace FishingGame.Fishing
             if (energy != null && holding)
             {
                 if (energy.CanPull) energy.Pull(dt);
-                else holding = false;                     // kiệt sức: không kéo được
+                else holding = false;
             }
 
             UpdateBar(dt, holding);
@@ -93,7 +84,6 @@ namespace FishingGame.Fishing
                 Progress -= progressDecay * (1f - Mathf.Clamp01(Stat(StatType.EscapeResist))) * dt;
             }
 
-            // Độ căng dây: cá giằng ngoài thanh thì dây tụt (cá càng khó càng mạnh), vào lại thanh thì dây nghỉ.
             float diff = CurrentFish != null ? CurrentFish.difficulty / 100f : 0.3f;
             if (FishInBar) _tension = Mathf.Min(_tensionMax, _tension + 8f * dt);
             else _tension -= 14f * (0.4f + diff * 1.2f) * (1f - Mathf.Clamp(Stat(StatType.EscapeResist), 0f, 0.8f)) * dt;
@@ -113,11 +103,6 @@ namespace FishingGame.Fishing
             if (BarPosition > 1f - half) { BarPosition = 1f - half; _barVelocity = 0f; }
         }
 
-        // Hành vi cá theo Stardew: độ khó càng cao cá càng nhanh, đổi hướng nhanh và nhảy xa.
-        //   Smooth  = bơi đều, hiếm khi đổi hướng gấp.
-        //   Mixed   = trộn nhiều kiểu, thỉnh thoảng lao một cú.
-        //   Dart    = đứng yên rồi lao vọt qua nửa khung (Pufferfish, Glacierfish...).
-        //   Sinker  = hay lặn xuống đáy, Floater = hay nổi lên đỉnh.
         private float _dartCooldown;
 
         private void UpdateFish(float dt)
@@ -143,12 +128,12 @@ namespace FishingGame.Fishing
             if (darts && _dartCooldown <= 0f && UnityEngine.Random.value < (move == FishMovement.Dart ? 0.9f : 0.35f) * diff * dt * 2f)
             {
                 float dir = UnityEngine.Random.value < 0.5f ? -1f : 1f;
-                _fishVelocity += dir * Mathf.Lerp(1.5f, 4.5f, diff) * slow;   // lao vọt
+                _fishVelocity += dir * Mathf.Lerp(1.5f, 4.5f, diff) * slow;
                 _dartCooldown = Mathf.Lerp(1.4f, 0.5f, diff);
             }
 
             _fishVelocity += (_fishTarget - FishPosition) * accel * dt;
-            _fishVelocity *= Mathf.Pow(0.1f, dt); // giảm dần vận tốc
+            _fishVelocity *= Mathf.Pow(0.1f, dt);
             FishPosition = Mathf.Clamp01(FishPosition + _fishVelocity * dt);
         }
 

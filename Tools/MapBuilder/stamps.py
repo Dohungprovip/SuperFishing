@@ -1,6 +1,4 @@
-# name: (sheet, x, y, w, h, solid_rows_from_bottom)  -> solid footprint rows used for collision
 STAMPS={
- # beach.png
  'shack':      ('beach',0,12,5,7,3),
  'boat':       ('beach',5,17,3,2,2),
  'dock_v':     ('beach',8,16,3,4,0),
@@ -25,24 +23,22 @@ STAMPS={
  'rock_patch': ('beach',4,2,3,3,0),
  'campfire':   ('beach',3,10,1,1,1),
  'table':      ('beach',11,17,3,2,1),
- # beach2.png
  'palm_s':     ('beach2',1,5,3,5,1),
- 'palm_t':    ('town',0,0,3,6,1),   # ảnh: src/trees.png
+ 'palm_t':    ('town',0,0,3,6,1),
  'palm_l':     ('beach2',17,13,4,5,1),
  'palm_r':     ('beach2',21,13,4,5,1),
  'bush_trop':  ('beach2',0,13,5,4,2),
  'starfish':   ('beach2',12,9,1,1,0),
- # outdoors.png
- 'oak':       ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'oak2':      ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'pine':      ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'oak_big':   ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'maple_t':    ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'leafy_y':    ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'jungle':     ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'jungle2':    ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'palm_s':     ('town',0,0,3,6,1),   # ảnh: src/trees.png
- 'palm_t2':    ('town',0,0,3,6,1),   # ảnh: src/trees.png
+ 'oak':       ('town',0,0,3,6,1),
+ 'oak2':      ('town',0,0,3,6,1),
+ 'pine':      ('town',0,0,3,6,1),
+ 'oak_big':   ('town',0,0,3,6,1),
+ 'maple_t':    ('town',0,0,3,6,1),
+ 'leafy_y':    ('town',0,0,3,6,1),
+ 'jungle':     ('town',0,0,3,6,1),
+ 'jungle2':    ('town',0,0,3,6,1),
+ 'palm_s':     ('town',0,0,3,6,1),
+ 'palm_t2':    ('town',0,0,3,6,1),
  'cherry':     ('outdoors',16,0,5,6,1),
  'fence_h':    ('outdoors',8,14,4,2,1),
  'tent':       ('outdoors',14,6,3,4,2),
@@ -51,17 +47,16 @@ STAMPS={
  'cabin':      ('outdoors',4,32,5,5,3),
  'blue_house': ('outdoors',11,26,11,11,4),
  'tower':      ('outdoors',0,25,4,12,4),
- # town.png
  'house_o':    ('town',0,0,8,9,3),
  'house_b':    ('town',8,0,8,11,3),
  'house_g':    ('town',16,1,9,10,3),
  'clinic':     ('town',0,11,5,8,3),
- 'clinic_store':('town',0,9,15,11,3),   # ảnh ghép trong composites.py
+ 'clinic_store':('town',0,9,15,11,3),
  'store':      ('town',5,11,10,9,3),
  'saloon':     ('town',15,11,7,9,3),
  'house_green':('town',5,20,9,9,3),
  'trailer':    ('town',14,20,8,4,2),
- 'town_tree': ('town',0,0,3,6,1),   # ảnh: src/trees.png
+ 'town_tree': ('town',0,0,3,6,1),
  'bush':       ('town',18,24,3,3,1),
  'bush2':      ('town',18,27,2,2,1),
  'fountain':   ('town',16,32,5,5,4),
@@ -95,12 +90,9 @@ SKIP={
  'clinic_store':[(0,0),(0,1)],
 }
 
-# lọc vật thừa theo pixel (thay cho SKIP)
 CLEAN={'cherry','house_b','house_g','house_o','clinic_store','saloon','smithy','house_green'}
-# vùng pixel (trong khung stamp) xoá trước khi lọc
 ERASE={'cherry':[(62,58,80,96,(10,8,70,50))],'house_b':[(56,0,128,56,(10,40,110,110))],'house_green':[(96,128,144,144)]}
 
-# kích thước stamp của cây lấy theo ảnh thật trong src/trees.png
 from composites import TREE_NAMES as _TN, tree_size as _ts
 for _n in _TN:
     _w, _h = _ts(_n)

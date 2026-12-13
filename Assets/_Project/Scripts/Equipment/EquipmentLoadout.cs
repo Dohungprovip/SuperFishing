@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace FishingGame.Equipment
 {
-    /// <summary>Bộ đồ câu đang dùng. Mọi chỉ số ở đây là vĩnh viễn, áp dụng cho mọi lần câu.</summary>
     public class EquipmentLoadout : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
@@ -21,7 +20,7 @@ namespace FishingGame.Equipment
 
         private void Start()
         {
-            if (backpack != null) backpack.OnChanged += Apply;   // mồi hết/đổi -> tính lại chỉ số
+            if (backpack != null) backpack.OnChanged += Apply;
             Apply();
         }
 
@@ -60,7 +59,7 @@ namespace FishingGame.Equipment
             foreach (var item in new[] { rod, line, bait, bobber, hook })
             {
                 if (item == null) continue;
-                if (item == bait && backpack != null && backpack.BaitCount(bait) <= 0) continue; // hết mồi
+                if (item == bait && backpack != null && backpack.BaitCount(bait) <= 0) continue;
                 all.AddRange(item.modifiers);
             }
 

@@ -25,7 +25,6 @@ namespace FishingGame.Data
             requiredValue <= 0f || stats.Get(requiredStat) >= requiredValue;
     }
 
-    /// <summary>Sự kiện ngẫu nhiên giữa lúc câu, người chơi chọn 1 trong các lựa chọn.</summary>
     [CreateAssetMenu(menuName = "Fishing/Random Event", fileName = "Event_")]
     public class FishingEventData : ScriptableObject
     {

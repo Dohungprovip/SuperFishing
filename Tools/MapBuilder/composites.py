@@ -1,18 +1,13 @@
-"""Stamp ghép tay: các toà nhà mà tileset cắt rời phần đỉnh mái.
-Mỗi hàm trả về ảnh RGBA (bội số của 16) và được cắt thành ô trong custom.png."""
 from PIL import Image
 
 
 def clinic_store(town):
-    """Phòng khám + tiệm Pierre's: thêm 2 hàng phía trên để vẽ đỉnh mái."""
     o = Image.new('RGBA', (15 * 16, 11 * 16))
     o.alpha_composite(town.crop((0, 11 * 16, 15 * 16, 20 * 16)), (0, 32))
-    # nóc mái tiệm Pierre's nằm riêng trong tileset (town 27..31, hàng 10)
     o.alpha_composite(town.crop((436, 160, 512, 176)), (116, 16))
     px = o.load()
-    y0 = 32  # hàng trên cùng của phần thân trong tileset
+    y0 = 32
 
-    # 1) đỉnh tam giác mái phòng khám: kéo hai sườn 45° lên gặp nhau
     L = R = 54
     while L - 1 >= 0 and px[L - 1, y0][3] > 0:
         L -= 1
@@ -29,7 +24,6 @@ def clinic_store(town):
         px[R - k, y] = outline
         k += 1
 
-    # 2) sườn trái mái tiệm Pierre's: kéo lên chạm nóc (x = 116)
     L2 = 100
     while L2 - 1 > R + 2 and px[L2 - 1, y0][3] > 0:
         L2 -= 1
@@ -45,16 +39,13 @@ def clinic_store(town):
     return o
 
 
-# ---- cây từ ảnh src/trees.png (mỗi loại cây một khối cao 160px, cây nằm ở 84px đầu)
 import os
 _TREE_SRC = os.path.join(os.path.dirname(__file__), 'src', 'trees.png')
 _tree_sheet = None
-# chỉ dùng cây ở hàng đầu của ảnh + cây dừa. tên -> (x, y0, y1) vùng cắt trong ảnh nguồn
 _GREEN, _GREEN_MOSS, _TEAL, _TEAL_MOSS = (0, 0, 86), (96, 0, 86), (145, 0, 86), (241, 0, 86)
 _PALM_S, _PALM, _PALM_C = (0, 1125, 1212), (96, 1110, 1212), (145, 1110, 1212)
 TREE_SRC = {
     'oak': _GREEN, 'oak2': _GREEN_MOSS, 'town_tree': _TEAL, 'maple_t': _TEAL_MOSS,
-    # tên cũ vẫn được map khác dùng -> trỏ về cây hàng đầu / cây dừa
     'pine': _GREEN, 'oak_big': _GREEN_MOSS, 'leafy_y': _TEAL,
     'palm_s': _PALM_S, 'palm_t': _PALM, 'palm_t2': _PALM_C, 'jungle': _PALM, 'jungle2': _PALM_C,
 }
@@ -69,14 +60,12 @@ def _sheet():
 
 
 def tree_size(name):
-    """(rộng, cao) theo ô của ảnh cây."""
     x, y0, y1 = TREE_SRC[name]
     bb = _sheet().crop((x, y0, x + 48, y1)).getbbox()
     return 3, -(-(bb[3] - bb[1]) // 16)
 
 
 def tree_img(name):
-    """Ảnh cây cắt sát, gốc cây chạm đáy ảnh."""
     x, y0, y1 = TREE_SRC[name]
     crop = _sheet().crop((x, y0, x + 48, y1))
     bb = crop.getbbox()
@@ -87,7 +76,6 @@ def tree_img(name):
     return o
 
 
-# tên stamp -> (hàm dựng, tileset nguồn, số hàng chặn đi lại tính từ dưới)
 COMPOSITES = {
     'clinic_store': (clinic_store, 'town', 3),
 }

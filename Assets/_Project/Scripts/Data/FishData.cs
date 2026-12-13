@@ -4,14 +4,13 @@ namespace FishingGame.Data
 {
     public enum FishMovement
     {
-        Mixed,      // Trộn lẫn
-        Smooth,     // Bơi đều, dễ đoán
-        Dart,       // Lao vọt đột ngột
-        Sinker,     // Hay chìm xuống đáy
-        Floater     // Hay nổi lên trên
+        Mixed,
+        Smooth,
+        Dart,
+        Sinker,
+        Floater
     }
 
-    /// <summary>Chất lượng cá như Stardew: câu "hoàn hảo" (cá không rời thanh) được chất lượng cao hơn.</summary>
     public enum FishQuality { Normal, Silver, Gold, Iridium }
 
     public enum Rarity { Common, Uncommon, Rare, Legendary }

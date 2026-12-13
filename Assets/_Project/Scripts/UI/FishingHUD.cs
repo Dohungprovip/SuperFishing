@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace FishingGame.UI
 {
-    /// <summary>Dòng chữ hướng dẫn: tên map, trạng thái câu, cá vừa câu được.</summary>
     public class FishingHUD : MonoBehaviour
     {
         [SerializeField] private FishingController fishing;

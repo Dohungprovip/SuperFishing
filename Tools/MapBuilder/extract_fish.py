@@ -1,4 +1,3 @@
-"""Cắt thêm 20 con cá (fish_31..50) và 4 lưỡi câu (hook_*) từ src/fish_sheet.png."""
 import os, json
 import numpy as np
 from PIL import Image
@@ -30,11 +29,9 @@ def save(c, path):
     out.save(path)
 
 
-# (y, x) của các con cá trong sheet -> fish_31..50
 FISH = [(6, 8), (28, 237), (28, 260), (51, 97), (51, 121), (51, 166), (52, 210), (53, 235),
         (53, 257), (77, 5), (74, 118), (75, 165), (76, 187), (76, 233), (101, 49),
         (101, 69), (100, 116), (102, 187), (102, 212), (103, 236)]
-# 4 lưỡi câu: sắt, phao xanh, móc vàng, mồi giả xanh
 HOOKS = {'sat': (180, 7), 'phao': (182, 117), 'vang': (177, 186), 'mồi': (179, 207)}
 HOOKS = {'sat': (180, 7), 'phao': (182, 117), 'vang': (177, 186), 'moi': (179, 207)}
 

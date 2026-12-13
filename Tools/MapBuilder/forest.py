@@ -1,23 +1,10 @@
-"""Trồng cây kiểu Stardew: tán cây được phép chồng lên nhau.
-Cây được vẽ theo thứ tự từ trên xuống (cây gốc thấp hơn che cây phía sau) ở mức pixel,
-rồi cắt thành ô custom, nên không còn cây bị mất nửa khi chồng nhau.
-
-Cách dùng:
-    f = Forest(m)
-    f.band(0, 48, 0, 8)            # bìa rừng dày
-    f.cluster(10, 12, 4)           # cụm 4 cây + bụi quanh đó
-    f.tree('oak', 20, 5)           # một cây cụ thể
-    f.paint()                      # gọi một lần, sau khi đặt xong mọi thứ khác
-"""
 from PIL import Image
 import mapkit as K
 from mapkit import STAMPS, SKIP, CLEAN
 from composites import TREE_NAMES
 
-# cây làng / cây bãi biển (ảnh trong src/trees.png)
 TREES = ['oak', 'oak2', 'town_tree', 'maple_t', 'oak', 'town_tree']
 BEACH_TREES = ['palm_t', 'palm_t2', 'palm_s', 'palm_t', 'palm_t2']
-# nền là đường đi: cây và bụi không được che lên
 PATHISH = set(K.DIRT) | {t for v in K.EDGE.values() for t in v} | set(K.COBBLE) | set(K.PLANK)
 GRASSY = set(K.GRASS) | set(K.FLOWERS)
 BUSHES = ['bush', 'bush2', 'bush']
@@ -25,7 +12,6 @@ _img = {}
 
 
 def stamp_image(name):
-    """Ảnh RGBA đầy đủ của một stamp (đã bỏ ô rác giống Map.stamp)."""
     if name in _img:
         return _img[name]
     if name in TREE_NAMES:
@@ -54,14 +40,12 @@ class Forest:
     def __init__(self, m, trees=None):
         self.m = m
         self.trees = trees or TREES
-        self.items = []          # (name, x, y)
-        self.trunks = set()      # ô gốc cây (chặn đi lại)
-        self.keep_clear = []     # vùng cấm (lối đi, cổng...)
-        self.ground_ok = None    # nếu đặt: gốc cây chỉ được đứng trên các ô nền này
+        self.items = []
+        self.trunks = set()
+        self.keep_clear = []
+        self.ground_ok = None
 
-    # ---- kiểm tra chỗ
     def clear(self, x0, y0, x1, y1):
-        """Không trồng gì trong vùng này (lối đi, cổng, chỗ đứng câu)."""
         self.keep_clear.append((x0, y0, x1, y1))
 
     def _blocked_zone(self, x, y):
@@ -76,7 +60,6 @@ class Forest:
             for xx in range(x, x + w):
                 if self._blocked_zone(xx, yy):
                     return False
-                # không đè lên nhà / đồ vật / cầu tàu đã có
                 if m.L['decor'][yy][xx] != -1 or m.L['front'][yy][xx] != -1 or (xx, yy) in m.objcells:
                     return False
         im = stamp_image(name)
@@ -86,9 +69,9 @@ class Forest:
                 if not im.crop(((xx - x) * 16, (yy - y) * 16, (xx - x) * 16 + 16, (yy - y) * 16 + 16)).getbbox():
                     continue
                 g = m.L['ground'][yy][xx]
-                if g in PATHISH:               # không che đường đi
+                if g in PATHISH:
                     return False
-                if is_bush and g not in GRASSY:  # bụi chỉ mọc trên cỏ
+                if is_bush and g not in GRASSY:
                     return False
         for xx, yy in self._trunk_cells(name, x, y):
             if m.water[yy][xx] or m.block[yy][xx] or (xx, yy) in self.trunks:
@@ -98,7 +81,6 @@ class Forest:
         return True
 
     def _trunk_cells(self, name, x, y):
-        """Ô chặn đi lại: cây chỉ chặn ô thân ở giữa, bụi chặn hàng đáy."""
         _, _, _, w, h, solid = STAMPS[name]
         if name in TREE_NAMES:
             return [(x + w // 2, y + h - 1)]
@@ -106,7 +88,6 @@ class Forest:
         return [(xx, yy) for yy in range(y + h - solid, y + h) for xx in range(x, x + w)
                 if im.crop(((xx - x) * 16, (yy - y) * 16, (xx - x) * 16 + 16, (yy - y) * 16 + 16)).getbbox()]
 
-    # ---- đặt cây
     def tree(self, name, x, y):
         if not self.can(name, x, y):
             return False
@@ -127,28 +108,25 @@ class Forest:
         return False
 
     def band(self, x0, x1, y0, y1, density=0.85, bushes=True):
-        """Bìa rừng dày trong khung [x0,x1) x [y0,y1): gốc cây so le mỗi 2-3 hàng, tán chồng nhau.
-        Ngọn cây không vượt quá y0 (không bị mép map cắt)."""
         r = self.m.r
         rows = list(range(y1 - 1, y0 + 4, -2))
         for k, by in enumerate(rows):
             x = x0 - 1 + (k % 2) * 1 + r.randrange(0, 2)
             while x < x1:
                 if r.random() < density:
-                    for _ in range(6):   # thử loại cây / độ lệch khác nếu chỗ này không vừa
+                    for _ in range(6):
                         nm = r.choice(self.trees)
                         yt = by - STAMPS[nm][4] + 1 - r.randrange(0, 2)
                         if yt >= y0 and self.tree(nm, x + r.randrange(-1, 2), yt):
                             break
                 x += 2 + r.randrange(0, 2)
-        if bushes:  # bụi cây dọc mép trong của bìa rừng
+        if bushes:
             for x in range(x0, x1, 2):
                 if r.random() < 0.55:
                     nm = r.choice(BUSHES)
                     self.tree(nm, x + r.randrange(0, 2), y1 - STAMPS[nm][4] + r.randrange(0, 2))
 
     def column(self, x0, x1, y0, y1, density=0.85):
-        """Bìa rừng dọc (tây/đông): như band nhưng hẹp, chạy theo chiều dọc."""
         r = self.m.r
         for by in range(y0 + 6, y1 + 1, 2):
             x = x0 - 1 + r.randrange(0, 2) + (by % 4 == 0)
@@ -161,7 +139,6 @@ class Forest:
                 x += 2 + r.randrange(0, 2)
 
     def cluster(self, cx, cy, n=4, rad=3, bushes=2):
-        """Cụm cây tự nhiên: vài cây quanh (cx, cy = hàng gốc), thêm bụi cây xen kẽ."""
         r = self.m.r
         placed = 0
         for _ in range(n * 12):
@@ -194,8 +171,6 @@ class Forest:
             if self.tree(nm, x, y):
                 n -= 1
 
-    # ---- vẽ
     def paint(self):
-        """Ghi cây/bụi thành object của map (Unity dựng prefab + y-sort), chặn ô gốc."""
         for name, x, y in self.items:
             self.m.add_obj(name, x, y, trunks=self._trunk_cells(name, x, y))

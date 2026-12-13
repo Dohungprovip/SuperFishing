@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace FishingGame.Fishing
 {
-    /// <summary>
-    /// Chọn cá cắn câu theo trọng số, giống Stardew: chỉ lấy cá sống ở map hiện tại,
-    /// cá huyền thoại cần đủ Luck, và Luck làm cá hiếm dễ ra hơn.
-    /// </summary>
     public static class FishSelector
     {
         public static bool LivesIn(FishData f, string mapId) =>
@@ -20,7 +16,7 @@ namespace FishingGame.Fishing
             var list = new List<FishData>();
             foreach (var f in pool)
                 if (f != null && LivesIn(f, mapId) && luck >= f.minLuck) list.Add(f);
-            if (list.Count == 0) list.AddRange(pool);   // map lạ: không để trống
+            if (list.Count == 0) list.AddRange(pool);
 
             float total = 0f;
             var weights = new float[list.Count];

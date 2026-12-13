@@ -8,10 +8,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.UI
 {
-    /// <summary>
-    /// Màn hình chính kiểu Stardew Valley và menu nhỏ trong game (phím Esc). Tự dựng bằng code lúc chạy.
-    /// Menu chính đè lên game đang tạm dừng, nên "Tiếp tục" giữ nguyên tiến độ; "Chơi mới" nạp lại scene.
-    /// </summary>
     public class GameMenuUI : MonoBehaviour
     {
         [SerializeField] private Sprite background;
@@ -24,10 +20,9 @@ namespace FishingGame.UI
         [SerializeField] private Sprite frameSprite;
         [SerializeField] private Sprite whiteSprite;
 
-        /// <summary>True khi đang ở menu chính hoặc menu tạm dừng: chặn mọi thao tác trong game.</summary>
         public static bool IsOpen { get; private set; }
 
-        private static bool _skipTitleOnce;     // sau khi "Chơi mới" thì vào game luôn
+        private static bool _skipTitleOnce;
 
         static readonly Color Ink = new(0.24f, 0.14f, 0.06f);
 
@@ -41,7 +36,7 @@ namespace FishingGame.UI
 
         private void Start()
         {
-            if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false; // Space không "bấm lại" nút
+            if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false;
             Build();
             if (_skipTitleOnce) { _skipTitleOnce = false; StartGame(); }
             else ShowTitle();
@@ -70,7 +65,6 @@ namespace FishingGame.UI
                      && BackpackUI.ClosedFrame != Time.frameCount && ShopUI.ClosedFrame != Time.frameCount) OpenPause();
         }
 
-        // ------------------------------------------------------------ chuyển màn
         private void SetOpen(bool title, bool pause)
         {
             _title.SetActive(title);
@@ -87,7 +81,7 @@ namespace FishingGame.UI
             _playLabel.text = _started ? "Tiếp tục" : "Bắt đầu";
             _newLabel.text = "Chơi mới";
             _newButton.SetActive(_started);
-            float y = _started ? -146 : -78;              // ẩn "Chơi mới" thì dồn nút lên
+            float y = _started ? -146 : -78;
             _volumeButton.anchoredPosition = new Vector2(0, y);
             _quitButton.anchoredPosition = new Vector2(0, y - 68);
             SetOpen(true, false);
@@ -129,7 +123,6 @@ namespace FishingGame.UI
 #endif
         }
 
-        // ------------------------------------------------------------ dựng giao diện
         private static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -205,7 +198,6 @@ namespace FishingGame.UI
             canvasGo.AddComponent<GraphicRaycaster>();
             var root = canvasGo.transform;
 
-            // ---- menu chính
             _title = Stretch("Title", root).gameObject;
             Picture((RectTransform)Stretch("Backdrop", _title.transform), whiteSprite, new Color(0.24f, 0.49f, 0.84f));
             var bg = Center("Scene", _title.transform, Vector2.zero, new Vector2(1280, 720));
@@ -225,7 +217,6 @@ namespace FishingGame.UI
             _volumeButton = (RectTransform)MakeButton(_title.transform, new Vector2(0, -146), new Vector2(300, 60), "Âm lượng", OpenSettings).transform.parent;
             _quitButton = (RectTransform)MakeButton(_title.transform, new Vector2(0, -214), new Vector2(300, 60), "Thoát game", Quit).transform.parent;
 
-            // ---- lớp làm mờ + menu nhỏ trong game
             var dim = Stretch("Dim", root);
             Picture(dim, whiteSprite, new Color(0, 0, 0, 0.55f));
             _dim = dim.gameObject;
@@ -237,7 +228,6 @@ namespace FishingGame.UI
             MakeButton(pause, new Vector2(0, -128), new Vector2(300, 58), "Thoát game", Quit);
             Label(pause, new Vector2(0, -184), new Vector2(360, 26), "Esc: quay lại game", 16, new Color(Ink.r, Ink.g, Ink.b, 0.65f));
 
-            // ---- chỉnh âm lượng (dùng chung cho cả hai menu)
             var settingsRoot = Stretch("Settings", root);
             Picture(settingsRoot, whiteSprite, new Color(0, 0, 0, 0.45f));
             _settings = settingsRoot.gameObject;
@@ -276,7 +266,7 @@ namespace FishingGame.UI
             {
                 apply(v);
                 percent.text = Mathf.RoundToInt(v * 100) + "%";
-                if (_clickCooldown <= 0f) { _clickCooldown = 0.12f; AudioManager.Click(); }   // nghe thử mức mới
+                if (_clickCooldown <= 0f) { _clickCooldown = 0.12f; AudioManager.Click(); }
             });
         }
     }

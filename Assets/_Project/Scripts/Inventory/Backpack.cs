@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace FishingGame.Inventory
 {
-    /// <summary>
-    /// Balo: chứa cá đã câu (gộp theo loài) và các món đồ câu đang sở hữu.
-    /// Phím mở balo xử lý ở BackpackUI; ở đây chỉ giữ dữ liệu.
-    /// </summary>
     public class Backpack : MonoBehaviour
     {
         [SerializeField] private FishingController fishing;
@@ -19,7 +15,6 @@ namespace FishingGame.Inventory
         [SerializeField] private int startMoney = 40;
         public const int BaitPackSize = 10;
 
-        /// <summary>True khi giao diện balo đang mở: chặn đi lại và quăng câu.</summary>
         public static bool IsOpen { get; set; }
 
         public IReadOnlyList<EquipmentData> OwnedEquipment => ownedEquipment;
@@ -28,7 +23,6 @@ namespace FishingGame.Inventory
 
         public bool Owns(EquipmentData e) => ownedEquipment.Contains(e);
 
-        /// <summary>Bán toàn bộ cá trong balo, trả về số tiền nhận được.</summary>
         public int SellAllFish()
         {
             int gain = TotalValue;
@@ -42,10 +36,8 @@ namespace FishingGame.Inventory
 
         private readonly Dictionary<FishData, int> _value = new();
 
-        /// <summary>Số tiền nhận được nếu bán hết loài này.</summary>
         public int ValueOf(FishData fish) => fish != null && _value.TryGetValue(fish, out var v) ? v : 0;
 
-        /// <summary>Bán toàn bộ cá của một loài, trả về số tiền nhận được.</summary>
         public int SellSpecies(FishData fish)
         {
             int count = CountOf(fish);
@@ -60,7 +52,6 @@ namespace FishingGame.Inventory
             return gain;
         }
 
-        /// <summary>Mồi mua theo gói 10 lần quăng; đồ khác mua một lần.</summary>
         public bool Buy(EquipmentData item)
         {
             if (item == null || Money < item.price) return false;
@@ -97,10 +88,8 @@ namespace FishingGame.Inventory
                 if (e != null && e.slot == EquipmentSlot.Bait) _bait[e] = e.startStack;
         }
 
-        /// <summary>Số lần quăng còn lại của loại mồi này.</summary>
         public int BaitCount(EquipmentData bait) => bait != null && _bait.TryGetValue(bait, out var n) ? n : 0;
 
-        /// <summary>Tốn 1 mồi cho một lần quăng. Trả về false nếu đã hết mồi.</summary>
         public bool ConsumeBait(EquipmentData bait)
         {
             if (BaitCount(bait) <= 0) return false;
@@ -138,7 +127,6 @@ namespace FishingGame.Inventory
         private readonly Dictionary<FishData, int> _bestLength = new();
         private readonly Dictionary<FishData, FishQuality> _bestQuality = new();
 
-        /// <summary>Con to nhất đã câu của loài này (cm), 0 nếu chưa có số đo.</summary>
         public int BestLength(FishData fish) => fish != null && _bestLength.TryGetValue(fish, out var l) ? l : 0;
         public FishQuality BestQuality(FishData fish) => fish != null && _bestQuality.TryGetValue(fish, out var q) ? q : FishQuality.Normal;
 
@@ -158,7 +146,6 @@ namespace FishingGame.Inventory
 
         public int CountOf(FishData fish) => fish != null && _counts.TryGetValue(fish, out var c) ? c : 0;
 
-        /// <summary>Các loài đã câu được, xếp theo thứ tự câu lần đầu.</summary>
         public IReadOnlyList<FishData> Species => _order;
 
         public IEnumerable<EquipmentData> OwnedOf(EquipmentSlot slot)

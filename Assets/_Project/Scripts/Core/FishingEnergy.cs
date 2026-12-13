@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace FishingGame.Core
 {
-    /// <summary>
-    /// Năng lượng khi câu, kiểu Keep Driving: tài nguyên dùng chung giữa các lần câu.
-    /// Quăng câu tốn một ít, giữ nút kéo cá tốn liên tục, thả ra / chờ thì hồi dần.
-    /// Cạn hết thì kiệt sức: không kéo được cho tới khi hồi lại một chút.
-    /// </summary>
     public class FishingEnergy : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
@@ -19,7 +14,6 @@ namespace FishingGame.Core
         public float Fraction => Mathf.Clamp01(Current / Max);
         public bool Exhausted { get; private set; }
         public bool CanPull => !Exhausted && Current > 0f;
-        /// <summary>Nhân tốc độ hồi: nhỏ hơn 1 khi đang kéo cá (không kịp nghỉ).</summary>
         public float RegenScale { get; set; } = 1f;
 
         public event Action OnChanged;
@@ -34,7 +28,6 @@ namespace FishingGame.Core
             OnChanged?.Invoke();
         }
 
-        /// <summary>Gọi mỗi frame khi đang giữ nút kéo.</summary>
         public void Pull(float dt)
         {
             if (!CanPull) return;

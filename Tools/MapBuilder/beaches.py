@@ -1,5 +1,3 @@
-"""4 bãi biển: bờ cát cong, mép cỏ mềm (không vách đá), rặng dừa phía trên, cầu tàu, sông, đảo nhỏ.
-Không đặt đồ vật lặt vặt (đá, thùng, thuyền, đèn...) cho bãi biển gọn như ảnh mẫu."""
 from mapkit import Map
 from terrain import Terrain
 from forest import Forest, BEACH_TREES
@@ -11,7 +9,6 @@ def forced(m, items):
 
 
 def wave(x0, x1, y, amp=0.7, step=4, phase=0):
-    """Mép cỏ uốn lượn từ x1 về x0 (để nối thành đa giác)."""
     pts = []
     k = phase
     for x in range(x1, x0 - 1, -step):
@@ -29,9 +26,9 @@ def bai_bien_1():
                  (20, 16), (15, 14), (10, 15), (6, 13), (3, 14), (0, 13)])
     t.river([(29.5, -1), (30, 5), (32, 10), (31, 14), (30, 19)], 2.4)
     t.grass_poly([(0, 0), (48, 0)] + wave(0, 48, 8.6))
-    t.pier_h(27, 35, 8)                       # cầu gỗ qua sông
-    t.pier_v(7, 12, 25); t.pier_h(7, 26, 25)  # cầu tàu chữ L
-    t.pier_h(12, 26, 22)                      # sàn gỗ cho tiệm cá
+    t.pier_h(27, 35, 8)
+    t.pier_v(7, 12, 25); t.pier_h(7, 26, 25)
+    t.pier_h(12, 26, 22)
     t.pier_v(41, 16, 28); t.pier_h(37, 47, 28)
     t.finalize()
     m.stamp('fish_shop', 14, 15)
@@ -39,7 +36,7 @@ def bai_bien_1():
     m.spawn('top', 19, 1); m.spawn('east', 46, 8); m.spawn('dock', 8, 20)
     f = Forest(m, BEACH_TREES)
     f.clear(16, 0, 23, 9); f.clear(42, 5, 48, 12)
-    f.band(0, 48, 0, 8)                       # gốc cây cách mép cỏ ít nhất 1 ô
+    f.band(0, 48, 0, 8)
     f.cluster(3, 10, 2, bushes=0)
     f.paint()
     return m
@@ -49,7 +46,6 @@ def bai_bien_2():
     m = Map('bai_bien_2', 'Vịnh Dừa', 40, 34, 22)
     t = Terrain(m)
     t.land_poly([(0, 0), (40, 0), (40, 22), (34, 23), (28, 21.5), (22, 23), (16, 22), (10, 23.5), (4, 22), (0, 23)])
-    # hai bãi cỏ hai bên, mép cong mềm vào lối cát ở giữa
     t.grass_poly([(0, 0), (14, 0), (14.5, 3), (14, 6), (12.5, 8.5), (10, 10.5), (6, 11.5), (2, 11), (0, 11.5)])
     t.grass_poly([(26, 0), (40, 0), (40, 13), (37, 13.5), (33, 12.8), (29.5, 11.5), (27, 9), (25.8, 5.5), (25.6, 2)])
     t.pier_v(18, 19, 31)
@@ -69,7 +65,7 @@ def bai_bien_3():
     t = Terrain(m)
     t.land_poly([(0, 0), (48, 0), (48, 19), (42, 20), (36, 19), (30, 21), (24, 20), (18, 21), (12, 19), (6, 20), (0, 18)])
     t.grass_poly([(0, 0), (48, 0)] + wave(0, 48, 9, amp=0.9, step=5))
-    t.land_ellipse(8, 2.6, 3.6, 1.6, v=0)          # ao nước trong rừng
+    t.land_ellipse(8, 2.6, 3.6, 1.6, v=0)
     t.pier_h(10, 45, 24)
     t.pier_v(12, 18, 24); t.pier_v(26, 19, 24); t.pier_v(40, 18, 24)
     t.finalize()
@@ -89,8 +85,8 @@ def bai_bien_4():
     t = Terrain(m)
     t.land_poly([(0, 0), (40, 0), (40, 12), (36, 14), (33, 13), (30, 16), (26, 15), (22, 18), (17, 17), (12, 19),
                  (7, 18), (3, 20), (0, 19)])
-    t.land_poly([(21, 16), (26, 15), (28, 21), (25, 24), (22, 21)])      # mỏm cát nhô ra biển
-    t.land_ellipse(32, 25, 3.6, 2.6)                                      # đảo nhỏ
+    t.land_poly([(21, 16), (26, 15), (28, 21), (25, 24), (22, 21)])
+    t.land_ellipse(32, 25, 3.6, 2.6)
     t.grass_ellipse(32, 24.6, 2.4, 1.6)
     t.grass_poly([(0, 0), (40, 0)] + wave(0, 40, 8.6, amp=0.8, step=4, phase=1))
     t.finalize()

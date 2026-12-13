@@ -1,10 +1,8 @@
-"""Vẽ icon pixel-art 16x16 cho trang bị và thức ăn -> Assets/_Project/Art/Sprites/Items.
-Chạy: python item_art.py"""
 import os
 from PIL import Image
 
 OUT_DIR = os.path.join(os.path.dirname(__file__), '..', '..', 'Assets', '_Project', 'Art', 'Sprites', 'Items')
-K = (43, 26, 12, 255)           # viền
+K = (43, 26, 12, 255)
 W1 = (143, 92, 44, 255); W2 = (190, 132, 68, 255)
 G1 = (86, 140, 58, 255); G2 = (140, 190, 90, 255)
 R1 = (200, 60, 50, 255); R2 = (240, 110, 90, 255)
@@ -25,7 +23,6 @@ def img(rows, pal):
 
 
 ICONS = {}
-# cần tre: thân chéo từ dưới trái lên trên phải + dây
 ICONS['can_tre'] = img([
     '..............kk',
     '.............kSk',
@@ -44,7 +41,6 @@ ICONS['can_tre'] = img([
     '...k............',
     '................',
 ], dict(k=K, W=W1, S=S2, Y=Y1, **{'1': W1, '2': W2}))
-# dây cước: cuộn
 ICONS['day_cuoc'] = img([
     '................',
     '.....kkkkkk.....',
@@ -63,7 +59,6 @@ ICONS['day_cuoc'] = img([
     '..............kk',
     '................',
 ], dict(k=K, S=S1))
-# mồi giun
 ICONS['moi_giun'] = img([
     '................',
     '................',
@@ -82,7 +77,6 @@ ICONS['moi_giun'] = img([
     '................',
     '................',
 ], dict(k=K, P=(236, 150, 150, 255)))
-# phao gỗ: nửa đỏ nửa trắng
 ICONS['phao_go'] = img([
     '.......kk.......',
     '.......kk.......',
@@ -101,7 +95,6 @@ ICONS['phao_go'] = img([
     '................',
     '................',
 ], dict(k=K, R=R1, r=R2, W=WH, S=S1))
-# cơm nắm
 ICONS['com_nam'] = img([
     '................',
     '................',
@@ -120,7 +113,6 @@ ICONS['com_nam'] = img([
     '................',
     '................',
 ], dict(k=K, W=WH, G=(40, 70, 50, 255)))
-# bánh mì
 ICONS['banh_mi'] = img([
     '................',
     '................',
@@ -139,7 +131,6 @@ ICONS['banh_mi'] = img([
     '................',
     '................',
 ], dict(k=K, B=B1, b=B2))
-# trà nóng
 ICONS['tra_nong'] = img([
     '................',
     '....w..w..w.....',
@@ -158,7 +149,6 @@ ICONS['tra_nong'] = img([
     '................',
     '................',
 ], dict(k=K, W=WH, G=(150, 100, 50, 255), w=(220, 220, 230, 255)))
-# nước dừa
 ICONS['nuoc_dua'] = img([
     '................',
     '..........kk....',

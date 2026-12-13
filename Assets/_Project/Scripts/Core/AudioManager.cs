@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace FishingGame.Core
 {
-    /// <summary>Nhạc nền + hiệu ứng. Âm lượng (Tổng / Nhạc / Hiệu ứng) được lưu bằng PlayerPrefs.</summary>
     public class AudioManager : MonoBehaviour
     {
         public static AudioManager Instance { get; private set; }

@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace FishingGame.DevTools
 {
-    /// <summary>Chạy với tham số -selftest: tự đi ra mép nước, quăng câu, chụp ảnh vào thư mục shots (dùng để kiểm tra bản build).</summary>
     public class SelfTest : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -65,11 +64,10 @@ namespace FishingGame.DevTools
             var cam = Camera.main;
             minigame.Begin(Resources.FindObjectsOfTypeAll<FishData>()[0]);
             var en = FindObjectOfType<FishingGame.Core.FishingEnergy>();
-            for (int i = 0; i < 40; i++) { en.Pull(0.05f); yield return null; }   // giả lập giữ nút kéo ~2s
+            for (int i = 0; i < 40; i++) { en.Pull(0.05f); yield return null; }
             yield return new WaitForSeconds(0.8f);
             Shot("6_reel");
 
-            // balo: thêm vài con cá rồi mở bằng phím tắt (giả lập bằng cách gọi hàm)
             var bag = FindObjectOfType<FishingGame.Inventory.Backpack>();
             var fishAll = Resources.FindObjectsOfTypeAll<FishData>();
             System.Array.Sort(fishAll, (a, b) => string.CompareOrdinal(a.id, b.id));
@@ -82,17 +80,16 @@ namespace FishingGame.DevTools
             Shot("7_backpack");
             FindObjectOfType<FishingGame.UI.BackpackUI>().Toggle();
 
-            // đi vào tiệm Pierre's bằng chính cửa ở làng
             map.Load("lang", "pierre_door");
             yield return new WaitForSeconds(0.8f);
             Shot("8_door");
             yield return new WaitForSeconds(0.3f);
-            player.transform.position += new Vector3(0f, 1f, 0f);        // bước vào ô cửa
+            player.transform.position += new Vector3(0f, 1f, 0f);
             yield return new WaitForSeconds(0.8f);
             Debug.Log("SELFTEST_MAP " + map.Current.id);
             Shot("9_inside");
             yield return new WaitForSeconds(0.3f);
-            player.transform.position = map.CellCenter(3, 6);            // trước quầy
+            player.transform.position = map.CellCenter(3, 6);
             yield return new WaitForSeconds(0.6f);
             Debug.Log("SELFTEST_CANTALK " + FishingGame.UI.ShopUI.CanTalk);
             Shot("10_counter");

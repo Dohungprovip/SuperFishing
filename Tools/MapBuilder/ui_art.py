@@ -1,5 +1,3 @@
-"""Vẽ pixel-art cho UI (khung gỗ, giấy da, nút, thanh câu) -> Assets/_Project/Art/UI.
-Chạy: python ui_art.py   (sau đó Unity: FishingGame > Build Everything)"""
 import os
 from PIL import Image
 
@@ -33,14 +31,13 @@ def save(im, name):
 
 
 def wood_frame(w, h, thick, inner):
-    """Khung gỗ có viền đen, 3 tầng sáng-vừa-tối; inner = màu ruột (None = trong suốt)."""
     im = canvas(w, h, OUT)
     rect(im, 1, 1, w - 1, h - 1, WOOD)
-    rect(im, 1, 1, w - 1, 2, WOOD_LL); rect(im, 1, 1, 2, h - 1, WOOD_LL)           # sáng trên/trái
+    rect(im, 1, 1, w - 1, 2, WOOD_LL); rect(im, 1, 1, 2, h - 1, WOOD_LL)
     rect(im, 2, 2, w - 2, 3, WOOD_L); rect(im, 2, 2, 3, h - 2, WOOD_L)
-    rect(im, 1, h - 2, w - 1, h - 1, WOOD_D); rect(im, w - 2, 1, w - 1, h - 1, WOOD_D)  # tối dưới/phải
+    rect(im, 1, h - 2, w - 1, h - 1, WOOD_D); rect(im, w - 2, 1, w - 1, h - 1, WOOD_D)
     t = thick
-    rect(im, t - 1, t - 1, w - t + 1, h - t + 1, OUT)                              # viền trong
+    rect(im, t - 1, t - 1, w - t + 1, h - t + 1, OUT)
     rect(im, t, t, w - t, h - t, inner if inner else CLEAR)
     round_corners(im)
     return im
@@ -48,7 +45,7 @@ def wood_frame(w, h, thick, inner):
 
 def parchment_panel():
     im = wood_frame(32, 32, 6, PARCH)
-    rect(im, 6, 6, 26, 7, PARCH_SS); rect(im, 6, 6, 7, 26, PARCH_SS)               # bóng trong
+    rect(im, 6, 6, 26, 7, PARCH_SS); rect(im, 6, 6, 7, 26, PARCH_SS)
     rect(im, 7, 7, 25, 8, PARCH_S); rect(im, 7, 7, 8, 25, PARCH_S)
     return im
 
@@ -74,7 +71,6 @@ def button():
 
 
 def track_frame():
-    """Khung dài của thanh câu: gỗ dày, ruột trong suốt để thấy nước phía sau."""
     return wood_frame(16, 16, 5, None)
 
 
@@ -86,7 +82,7 @@ def water_gradient():
         c = tuple(int(top[i] + (bot[i] - top[i]) * k) for i in range(3)) + (255,)
         for x in range(4):
             im.putpixel((x, y), c)
-    for y in range(3, 64, 7):                       # vệt sóng nhạt
+    for y in range(3, 64, 7):
         for x in (0, 1):
             im.putpixel((x, y), (190, 232, 250, 255))
     return im

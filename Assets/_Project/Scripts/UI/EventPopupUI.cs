@@ -8,7 +8,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.UI
 {
-    /// <summary>Thẻ sự kiện ngẫu nhiên kiểu Keep Driving: tiêu đề, mô tả, các nút lựa chọn.</summary>
     public class EventPopupUI : MonoBehaviour
     {
         [SerializeField] private RandomEventSystem eventSystem;

@@ -7,7 +7,7 @@ import os
 ROOT=os.path.dirname(os.path.abspath(__file__))
 T=os.path.join(ROOT,"..","..","Assets","_Project","Art","Tilesets")+os.sep
 BASE_SHEETS=['beach','outdoors','beach2','town']
-SHEETS=BASE_SHEETS+['custom']   # custom = ô đã lọc bỏ vật thừa, sinh tự động
+SHEETS=BASE_SHEETS+['custom']
 IMG={k:Image.open(T+k+'.png').convert('RGBA') for k in BASE_SHEETS}
 CUSTOM_COLS=32; CUSTOM=[]; _custom_key={}
 COLS={k:IMG[k].width//16 for k in BASE_SHEETS}; COLS['custom']=CUSTOM_COLS
@@ -34,9 +34,8 @@ def save_custom(path):
   im.save(path)
 _clean={}
 def cleaned(name,min_px=1500):
-  # giữ các mảng pixel lớn (thân nhà), xoá vật nhỏ dính trong khung (thùng rác, biển, ghế...)
   if name in _clean: return _clean[name]
-  if name in TREE_NAMES: min_px=1   # cây: giữ nguyên mọi chiếc lá
+  if name in TREE_NAMES: min_px=1
   from collections import deque
   sh,a,b,w,h,_=STAMPS[name]
   comp_img=COMPOSITES[name][0](IMG[COMPOSITES[name][1]]) if name in COMPOSITES else None
@@ -44,7 +43,7 @@ def cleaned(name,min_px=1500):
   px=im.load(); W,H=im.size
   for e in ERASE.get(name,[]):
     x0,y0,x1,y1=e[:4]; keep_pal=None
-    if len(e)>4:   # chỉ xoá pixel không thuộc bảng màu lấy mẫu (vd: màu mái)
+    if len(e)>4:
       sx0,sy0,sx1,sy1=e[4]; keep_pal={px[xx,yy][:3] for yy in range(sy0,sy1) for xx in range(sx0,sx1)}
     for yy in range(y0,y1):
       for xx in range(x0,x1):
@@ -75,15 +74,13 @@ def cleaned(name,min_px=1500):
       ids[(dx,dy)]=orig if comp_img is None and t.tobytes()==timg(orig).tobytes() else custom_tid(t)
   _clean[name]=ids; return ids
 
-# ---- ground palettes
-SAND=[tid('beach2',5,1)]*10+[tid('beach2',4,1),tid('beach2',6,1)]   # ô cát trơn, không có mảng tối
+SAND=[tid('beach2',5,1)]*10+[tid('beach2',4,1),tid('beach2',6,1)]
 SEA=[tid('beach',7,6)]
 SHORE=tid('beach',5,8)
 GRASS=[tid('outdoors',1,13)]*14+[tid('outdoors',1,16)]
 TUFT=tid('outdoors',4,12)
 
 DIRT=[tid('outdoors',1,9)]*6+[tid('outdoors',2,9),tid('outdoors',1,7)]
-# ô chuyển tiếp: ô đất có cỏ ở cạnh/góc tương ứng
 O=lambda x,y: tid('outdoors',x,y)
 EDGE={'N':[O(1,8),O(1,8),O(5,8)],'S':[O(1,10)],'W':[O(0,9)],'E':[O(3,9)],
       'NW':[O(0,8)],'NE':[O(3,8)],'SW':[O(0,10)],'SE':[O(3,10)],
@@ -100,7 +97,7 @@ class Map:
     s.L={l:[[-1]*w for _ in range(h)] for l in LAYERS}
     s.block=[[False]*w for _ in range(h)]; s.water=[[False]*w for _ in range(h)]
     s.portals=[]; s.spawns={}
-    s.objects=[]; s.objcells=set()   # cây/bụi là object riêng (prefab trong Unity)
+    s.objects=[]; s.objcells=set()
   def inb(s,x,y): return 0<=x<s.w and 0<=y<s.h
   def fill(s,x0,y0,x1,y1,pal,layer='ground',water=False):
     for y in range(max(0,y0),min(s.h,y1)):
@@ -132,9 +129,9 @@ class Map:
           t=tid(sh,a+dx,b+dy)
           if not opaque(t): continue
         if solid==0:
-          s.L['decor'][Y][X]=t; s.block[Y][X]=False; s.water[Y][X]=False   # walkable (dock, plaza...)
+          s.L['decor'][Y][X]=t; s.block[Y][X]=False; s.water[Y][X]=False
         elif dy>=h-solid:
-          s.L['decor'][Y][X]=t; s.block[Y][X]=(name not in TREE_NAMES or dx==w//2)   # cây: chỉ chặn ô thân
+          s.L['decor'][Y][X]=t; s.block[Y][X]=(name not in TREE_NAMES or dx==w//2)
         else:
           s.L['front'][Y][X]=t
   def scatter(s,names,n,x0,y0,x1,y1,tries=400):
@@ -211,7 +208,6 @@ class Map:
   def portal(s,x,y,w,h,target,spawn): s.portals.append(dict(x=x,y=y,w=w,h=h,target=target,spawn=spawn))
   def spawn(s,name,x,y): s.spawns[name]=dict(x=x,y=y)
   def border(s):
-    # block outer edge except portal cells
     for x in range(s.w):
       for y in (0,s.h-1): s.edge(x,y)
     for y in range(s.h):
@@ -223,7 +219,7 @@ class Map:
     im=Image.new('RGBA',(s.w*16,s.h*16),(0,0,0,255))
     from forest import stamp_image
     for l in LAYERS:
-      if l=='front':   # cây/bụi vẽ theo thứ tự gốc (giống y-sort trong Unity), trước lớp mái nhà
+      if l=='front':
         for ob in sorted(s.objects,key=lambda o:(o['y']+o['h'],o['x'])):
           im.alpha_composite(stamp_image(ob['prefab']),(ob['x']*16,ob['y']*16))
       for y in range(s.h):

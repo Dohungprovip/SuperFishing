@@ -10,10 +10,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.UI
 {
-    /// <summary>
-    /// Giao diện balo (phím B hoặc I, Esc để đóng). Tự dựng bằng code lúc chạy:
-    /// trái = trang bị đang dùng + đổi món, phải = cá trong balo, dưới = thông tin món đang chọn.
-    /// </summary>
     public class BackpackUI : MonoBehaviour
     {
         [SerializeField] private Backpack backpack;
@@ -78,7 +74,6 @@ namespace FishingGame.UI
             if (loadout != null) loadout.OnLoadoutChanged -= Refresh;
         }
 
-        /// <summary>Khung hình balo vừa đóng bằng Esc: menu tạm dừng bỏ qua phím Esc đó.</summary>
         public static int ClosedFrame { get; private set; } = -1;
 
         private void Update()
@@ -88,7 +83,6 @@ namespace FishingGame.UI
             else if (Backpack.IsOpen && Input.GetKeyDown(KeyCode.Escape)) SetOpen(false);
         }
 
-        /// <summary>Chọn sẵn một loài cá để xem thông tin (dùng cho test).</summary>
         public void SelectFish(FishData f) { _selFish = f; Refresh(); }
 
         public void Toggle() => SetOpen(!Backpack.IsOpen);
@@ -101,7 +95,6 @@ namespace FishingGame.UI
             if (open) { _root.transform.SetAsLastSibling(); Refresh(); }
         }
 
-        // ------------------------------------------------------------ dựng giao diện
         private RectTransform Rect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -138,7 +131,6 @@ namespace FishingGame.UI
 
             var canvas = GetComponentInParent<Canvas>().transform;
 
-            // nút nhỏ ở góc dưới phải để bấm bằng chuột
             var open = Rect("BackpackButton", canvas, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-16, 16), new Vector2(150, 50));
             Sliced(open, darkSprite, Color.white);
             var openBtn = open.gameObject.AddComponent<Button>();
@@ -157,7 +149,6 @@ namespace FishingGame.UI
             Label(Rect("Close", rt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(-60, 24)),
                 "B / I / Esc: đóng balo   ·   Mua bán tại tiệm Pierre's ở Làng Chài", 16, TextAlignmentOptions.Center, new Color(Ink.r, Ink.g, Ink.b, 0.6f));
 
-            // ---- cột trái
             Label(TopLeft("EquipHeader", rt, new Vector2(48, -92), new Vector2(420, 30)), "Trang bị đang dùng", 23, TextAlignmentOptions.Left, Ink, true);
             _slotList = TopLeft("Slots", rt, new Vector2(48, -126), new Vector2(430, 5 * 54));
             Label(TopLeft("ChoiceHeader", rt, new Vector2(48, -400), new Vector2(420, 26)), "Đổi sang:", 19, TextAlignmentOptions.Left, Ink, true);
@@ -165,7 +156,6 @@ namespace FishingGame.UI
             var hl = _choiceList.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.spacing = 8; hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
 
-            // ---- cột phải: cá
             _fishHeader = Label(TopLeft("FishHeader", rt, new Vector2(520, -92), new Vector2(440, 30)), "Cá trong balo", 23, TextAlignmentOptions.Left, Ink, true);
             var scrollRt = TopLeft("FishScroll", rt, new Vector2(520, -126), new Vector2(432, 384));
             var bg = scrollRt.gameObject.AddComponent<Image>();
@@ -182,14 +172,12 @@ namespace FishingGame.UI
             scroll.content = _fishGrid; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 30; scroll.viewport = scrollRt;
 
-            // ---- thông tin món đang chọn
             var infoBg = Rect("InfoBox", rt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-90, 96));
             Sliced(infoBg, darkSprite, new Color(1, 1, 1, 0.92f));
             _info = Label(Rect("Text", infoBg, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-34, -16)),
                 "", 19, TextAlignmentOptions.Left, Cream);
         }
 
-        // ------------------------------------------------------------ làm mới nội dung
         private static void Clear(Transform t)
         {
             for (int i = t.childCount - 1; i >= 0; i--) Destroy(t.GetChild(i).gameObject);
@@ -228,7 +216,6 @@ namespace FishingGame.UI
         {
             if (!Backpack.IsOpen || _root == null) return;
 
-            // slot đang dùng
             Clear(_slotList);
             for (int i = 0; i < Slots.Length; i++)
             {
@@ -243,19 +230,16 @@ namespace FishingGame.UI
                 ((RectTransform)b.transform).anchoredPosition = new Vector2(0, -i * 54);
             }
 
-            // các món có thể đổi cho slot đang chọn
             Clear(_choiceList);
             foreach (var item in backpack.OwnedOf(_selSlot))
             {
                 var it = item;
                 bool equipped = loadout.Get(_selSlot) == it;
                 var b = MakeButton(_choiceList, new Vector2(58, 58), it.icon, null, equipped, () => { loadout.Equip(it); });
-                // hover/chọn = xem thông tin
                 var trig = b.gameObject.AddComponent<HoverTip>();
                 trig.onEnter = () => ShowEquip(it);
             }
 
-            // cá
             Clear(_fishGrid);
             _fishHeader.text = backpack.TotalFish == 0
                 ? "Cá trong balo"
@@ -313,7 +297,6 @@ namespace FishingGame.UI
                          $"Độ khó {f.difficulty}   ·   Giá bán {f.sellPrice}g{bestTxt}";
         }
 
-        /// <summary>Gọi một hành động khi trỏ chuột vào nút.</summary>
         private class HoverTip : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler
         {
             public System.Action onEnter;

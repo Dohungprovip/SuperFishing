@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace FishingGame.UI
 {
-    /// <summary>Hiện toàn bộ chỉ số hiện tại (gốc + trang bị + sự kiện).</summary>
     public class StatsPanelUI : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
@@ -42,7 +41,6 @@ namespace FishingGame.UI
             _toggleLabel.fontSize = 18; _toggleLabel.alignment = TextAlignmentOptions.Center;
             _toggleLabel.color = new Color(0.24f, 0.14f, 0.06f); _toggleLabel.fontStyle = FontStyles.Bold;
             _toggleLabel.raycastTarget = false;
-            // nằm ngay sau bảng để balo / cửa hàng / menu vẫn đè lên được
             _toggle.SetSiblingIndex(transform.GetSiblingIndex() + 1);
             Apply(PlayerPrefs.GetInt(HiddenKey, 0) == 1);
         }

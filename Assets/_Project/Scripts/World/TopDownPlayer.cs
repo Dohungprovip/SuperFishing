@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace FishingGame.World
 {
-    /// <summary>
-    /// Di chuyển 4 hướng bằng WASD / mũi tên, chặn theo lưới collision của MapManager.
-    /// Gán sprite đã slice từ sheet "_walk" (hàng: xuống, phải, lên, trái; mỗi hàng 4 frame).
-    /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class TopDownPlayer : MonoBehaviour
     {
@@ -23,13 +19,11 @@ namespace FishingGame.World
         [SerializeField] private Sprite[] fishFrames = new Sprite[18];
         [SerializeField] private float castFps = 11f;
 
-        /// <summary>Tư thế câu: None = đi bộ bình thường.</summary>
         public enum FishPose { None, Cast, Wait, Bite, Reel }
 
         public Facing Direction { get; private set; } = Facing.Down;
         public bool CanMove { get; set; } = true;
 
-        /// <summary>Ô ngay trước mặt có phải nước không, dùng để cho phép quăng câu.</summary>
         public bool IsFacingWater => map != null && map.IsWater(transform.position + (Vector3)DirVector(Direction));
 
         private SpriteRenderer _sr;
@@ -57,7 +51,6 @@ namespace FishingGame.World
             BuildFishingProps();
         }
 
-        // ---------- phao, dây câu và dấu "!" tạo bằng code (không cần file ảnh)
         private static Sprite PixelSprite(string[] rows, System.Func<char, Color32> palette, float ppu, Vector2 pivot)
         {
             int h = rows.Length, w = rows[0].Length;
@@ -127,7 +120,6 @@ namespace FishingGame.World
             if (_line != null) _line.enabled = false;
         }
 
-        /// <summary>Phao rơi ở ô nước xa nhất (tối đa 4 ô) phía trước mặt.</summary>
         private Vector3 BobberTarget()
         {
             Vector3 dir = (Vector3)DirVector(Direction);
@@ -147,19 +139,19 @@ namespace FishingGame.World
             int col;
             switch (_pose)
             {
-                case FishPose.Cast:      // giơ cần ra sau rồi quăng: khung 0..3, giữ ở khung 4
+                case FishPose.Cast:
                 {
                     float ct = _poseTime * castFps;
-                    col = ct < 4f ? Mathf.FloorToInt(ct) : 4;   // quăng xong thì giữ cần yên
+                    col = ct < 4f ? Mathf.FloorToInt(ct) : 4;
                     break;
                 }
-                case FishPose.Bite:      // cá giật: cần nhún nhanh
-                    col = 6;   // cần căng thẳng, đứng yên
+                case FishPose.Bite:
+                    col = 6;
                     break;
-                case FishPose.Reel:      // kéo cần: rung nhẹ liên tục
-                    col = 7;   // cần cong lên suốt lúc kéo, không rung
+                case FishPose.Reel:
+                    col = 7;
                     break;
-                default:                 // chờ: cần chúc nhẹ, nhấp nhô chậm
+                default:
                     col = 4;
                     break;
             }
@@ -179,11 +171,10 @@ namespace FishingGame.World
             _bobber.enabled = _line.enabled = lineOut;
             if (!lineOut) return;
 
-            // đầu cần ~ trước mặt, phao nhấp nhô; khi cá cắn thì chìm giật mạnh
             Vector3 target = BobberTarget();
             float landing = Mathf.Clamp01((_poseTime - 4f / castFps) * 3f);
             float bob = _pose == FishPose.Bite ? -0.12f + Mathf.Sin(_poseTime * 40f) * 0.06f : Mathf.Sin(Time.time * 2.4f) * 0.04f;
-            float tipY = _pose == FishPose.Bite || _pose == FishPose.Reel ? 1.1f : 0.65f;   // đầu cần theo từng khung
+            float tipY = _pose == FishPose.Bite || _pose == FishPose.Reel ? 1.1f : 0.65f;
             Vector3 tip = transform.position + new Vector3(_faceLeft ? -1.5f : 1.5f, tipY, 0);
             Vector3 bobberPos = Vector3.Lerp(tip, target, landing) + new Vector3(0, bob + Mathf.Sin(landing * Mathf.PI) * 1.2f * (1 - landing), 0);
             _bobber.transform.position = bobberPos;
@@ -191,7 +182,7 @@ namespace FishingGame.World
             {
                 float t = i / (float)(_line.positionCount - 1);
                 var pt = Vector3.Lerp(tip, bobberPos, t);
-                pt.y -= Mathf.Sin(t * Mathf.PI) * 0.35f * (_pose == FishPose.Reel ? 0.2f : 1f);   // dây chùng
+                pt.y -= Mathf.Sin(t * Mathf.PI) * 0.35f * (_pose == FishPose.Reel ? 0.2f : 1f);
                 _line.SetPosition(i, pt);
             }
         }
@@ -208,7 +199,6 @@ namespace FishingGame.World
             if (moving)
             {
                 if (Mathf.Abs(input.x) > 0.01f) _faceLeft = input.x < 0;
-                // đi chéo: sprite quay theo trục chính (ưu tiên ngang khi bằng nhau)
                 Direction = Mathf.Abs(input.x) >= Mathf.Abs(input.y)
                     ? (input.x > 0 ? Facing.Right : Facing.Left)
                     : (input.y > 0 ? Facing.Up : Facing.Down);
@@ -229,7 +219,6 @@ namespace FishingGame.World
         {
             if (delta == Vector3.zero || map == null) { transform.position += delta; return; }
             Vector3 next = transform.position + delta;
-            // kiểm tra 2 điểm ở chân theo hướng di chuyển
             Vector3 side = delta.x != 0 ? new Vector3(0, feetRadius * 0.5f, 0) : new Vector3(feetRadius, 0, 0);
             Vector3 ahead = next + delta.normalized * feetRadius;
             if (map.IsBlocked(ahead + side) || map.IsBlocked(ahead - side)) return;

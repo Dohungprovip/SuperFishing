@@ -12,10 +12,6 @@ namespace FishingGame.Core
 {
     public enum FishingState { Idle, Waiting, Bite, Reeling, Result }
 
-    /// <summary>
-    /// Vòng lặp câu cá: Quăng câu -> Chờ cá cắn -> Giật câu -> Mini-game (có sự kiện) -> Kết quả.
-    /// Một "chuyến câu" (run) gồm nhiều lần câu; chỉ số từ sự kiện mất khi kết thúc chuyến.
-    /// </summary>
     public class FishingController : MonoBehaviour
     {
         [SerializeField] private PlayerStats playerStats;
@@ -40,12 +36,9 @@ namespace FishingGame.Core
         public event Action<FishingState> OnStateChanged;
         public event Action<FishData, bool> OnCatchResult;
 
-        /// <summary>Thông tin lần câu vừa xong (đã đặt trước khi OnCatchResult phát).</summary>
         public FishQuality LastQuality { get; private set; }
         public int LastLength { get; private set; }
-        /// <summary>Lần câu vừa rồi dây bị đứt (cá thoát).</summary>
         public bool LastLineSnapped { get; private set; }
-        /// <summary>Lý do không quăng được (để HUD báo), rỗng nếu quăng được.</summary>
         public string CastBlockReason =>
             energy != null && energy.Current < castEnergyCost ? "Mệt quá, nghỉ một lát rồi hãy quăng câu..." : "";
 
@@ -66,15 +59,13 @@ namespace FishingGame.Core
 
         public void EndRun()
         {
-            // TODO: bán cá / lưu kết quả chuyến câu
             StartRun();
         }
 
         private void Update()
         {
-            if (FishingGame.Inventory.Backpack.IsOpen) return;   // đang mở balo
-            if (FishingGame.UI.GameMenuUI.IsOpen || FishingGame.UI.ShopUI.IsOpen) return;        // đang ở menu
-            // bấm chuột lên nút giao diện (balo, ẩn chỉ số...) thì không tính là quăng câu
+            if (FishingGame.Inventory.Backpack.IsOpen) return;
+            if (FishingGame.UI.GameMenuUI.IsOpen || FishingGame.UI.ShopUI.IsOpen) return;
             var ui = UnityEngine.EventSystems.EventSystem.current;
             bool overButton = ui != null && ui.IsPointerOverGameObject()
                               && (State == FishingState.Idle || State == FishingState.Result);
@@ -83,7 +74,6 @@ namespace FishingGame.Core
 
             if (State == FishingState.Idle || State == FishingState.Result)
             {
-                // Có người chơi trên map thì chỉ quăng câu được khi đứng quay mặt ra nước
                 if (player != null && !player.IsFacingWater) return;
                 if (CastBlockReason.Length > 0) return;
                 Cast();
@@ -102,7 +92,7 @@ namespace FishingGame.Core
         private IEnumerator WaitForBite()
         {
             SetState(FishingState.Waiting);
-            float bite = 1f - Mathf.Clamp(playerStats.Get(StatType.BiteSpeed), -0.5f, 0.7f);   // mồi tốt = cá cắn sớm
+            float bite = 1f - Mathf.Clamp(playerStats.Get(StatType.BiteSpeed), -0.5f, 0.7f);
             yield return new WaitForSeconds(UnityEngine.Random.Range(waitTimeRange.x, waitTimeRange.y) * bite);
 
             _hookedFish = FishSelector.Pick(fishPool, playerStats.Get(StatType.Luck),
@@ -110,7 +100,7 @@ namespace FishingGame.Core
             SetState(FishingState.Bite);
             yield return new WaitForSeconds(biteWindow);
 
-            if (State == FishingState.Bite) SetState(FishingState.Idle); // cá sổng vì giật trễ
+            if (State == FishingState.Bite) SetState(FishingState.Idle);
         }
 
         private void Hook()
@@ -127,7 +117,6 @@ namespace FishingGame.Core
             {
                 CaughtThisRun.Add(_hookedFish);
                 LastQuality = minigame.Quality;
-                // cá to nhỏ ngẫu nhiên trong khoảng của loài; câu hoàn hảo hay ra con to
                 float t = Mathf.Clamp01(UnityEngine.Random.value * 0.7f + (minigame.Perfect ? 0.3f : 0f));
                 LastLength = Mathf.RoundToInt(Mathf.Lerp(_hookedFish.minLength, _hookedFish.maxLength, t));
             }

@@ -9,11 +9,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.UI
 {
-    /// <summary>
-    /// Các thanh tài nguyên kiểu Keep Driving, tự dựng dưới Canvas (góc trên trái, dưới tên map):
-    /// Năng lượng (tụt khi giữ nút kéo cá, hồi khi nghỉ), Độ căng dây (chỉ hiện khi đang kéo),
-    /// cùng số mồi còn lại và tiền.
-    /// </summary>
     public class ResourceBarsUI : MonoBehaviour
     {
         [SerializeField] private FishingEnergy energy;

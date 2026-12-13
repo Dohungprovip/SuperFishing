@@ -1,7 +1,3 @@
-"""Cắt các tileset / ảnh cây thành TỪNG VẬT THỂ nguyên vẹn (nhà, cây, đá, bàn ghế...)
--> Assets/_Project/Art/Sprites/Props/<sheet>/<sheet>_<tx>_<ty>_<w>x<h>.png
-Kích thước luôn là bội số của 16 để đặt lên lưới map (1 ô = 16 px). Unity: FishingGame > Build Everything tạo prefab.
-Chạy: python slice_props.py"""
 import os, shutil
 import numpy as np
 from PIL import Image
@@ -10,7 +6,7 @@ from scipy import ndimage
 HERE = os.path.dirname(__file__)
 ART = os.path.join(HERE, '..', '..', 'Assets', '_Project', 'Art')
 OUT = os.path.join(ART, 'Sprites', 'Props')
-SHEETS = {  # tên: (file, ghép khe hở px, snap lưới 16)
+SHEETS = {
     'beach': (os.path.join(ART, 'Tilesets', 'beach.png'), 0, True),
     'beach2': (os.path.join(ART, 'Tilesets', 'beach2.png'), 0, True),
     'outdoors': (os.path.join(ART, 'Tilesets', 'outdoors.png'), 0, True),
@@ -24,7 +20,7 @@ def pad16(im, snap):
     w, h = im.size
     W, H = -(-w // 16) * 16, -(-h // 16) * 16
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    out.alpha_composite(im, ((W - w) // 2, H - h))   # căn giữa ngang, sát đáy
+    out.alpha_composite(im, ((W - w) // 2, H - h))
     return out
 
 
@@ -53,7 +49,7 @@ def slice_sheet(name, path, gap, snap):
             gx0, gy0 = x0 // 16 * 16, y0 // 16 * 16
             gx1, gy1 = -(-x1 // 16) * 16, -(-y1 // 16) * 16
             region = a[gy0:gy1, gx0:gx1].copy()
-            keep = (lab[gy0:gy1, gx0:gx1] == i) | ~mask[gy0:gy1, gx0:gx1]   # bỏ phần của vật thể bên cạnh
+            keep = (lab[gy0:gy1, gx0:gx1] == i) | ~mask[gy0:gy1, gx0:gx1]
             region[~keep] = 0
             im = Image.fromarray(region, 'RGBA')
             tx, ty, tw, th = gx0 // 16, gy0 // 16, (gx1 - gx0) // 16, (gy1 - gy0) // 16
@@ -68,7 +64,6 @@ def slice_sheet(name, path, gap, snap):
 
 
 def curated():
-    """Các vật thể đã chọn tay + làm sạch (dùng trong map): nhà, cầu tàu, cây... lưu trong Props/<sheet>/_<tên>.png"""
     import mapkit
     from stamps import STAMPS
     n = 0

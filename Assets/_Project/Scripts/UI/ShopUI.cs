@@ -11,10 +11,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.UI
 {
-    /// <summary>
-    /// Cửa hàng của Pierre: tab Mua (dây, phao, mồi) và tab Bán (cá trong balo).
-    /// Mở bằng phím E khi đứng trước quầy, Esc hoặc E để đóng.
-    /// </summary>
     public class ShopUI : MonoBehaviour
     {
         [SerializeField] private Backpack backpack;
@@ -27,7 +23,6 @@ namespace FishingGame.UI
 
         public static bool IsOpen { get; private set; }
         public static int ClosedFrame { get; private set; } = -1;
-        /// <summary>True khi người chơi đang đứng đủ gần để nói chuyện với chủ tiệm.</summary>
         public static bool CanTalk { get; private set; }
 
         static readonly Color Ink = new(0.24f, 0.14f, 0.06f);
@@ -97,7 +92,6 @@ namespace FishingGame.UI
             Refresh();
         }
 
-        // ------------------------------------------------------------ dựng giao diện
         private static RectTransform Rect(string name, Transform parent, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -157,7 +151,6 @@ namespace FishingGame.UI
             _money = Label(rt, new Vector2(600, -30), new Vector2(330, 32), "", 24, Ink, TextAlignmentOptions.Right, true);
             TextButton(rt, new Vector2(950, -24), new Vector2(54, 44), "X", Close);
 
-            // cột trái: chân dung + lời nói
             var frame = Rect("Frame", rt, new Vector2(40, -84), new Vector2(232, 240));
             Picture(frame, darkSprite, Color.white, true);
             Picture(Rect("Portrait", frame, new Vector2(12, -12), new Vector2(208, 214)), portrait, Color.white).preserveAspect = true;
@@ -166,7 +159,6 @@ namespace FishingGame.UI
             Picture(bubble, darkSprite, new Color(1, 1, 1, 0.94f), true);
             _speech = Label(bubble, new Vector2(14, -10), new Vector2(204, 80), "", 18, Cream);
 
-            // cột phải: tab + danh sách
             _buyLabel = TextButton(rt, new Vector2(296, -82), new Vector2(170, 46), "Mua", () => SetTab(false));
             _sellLabel = TextButton(rt, new Vector2(474, -82), new Vector2(170, 46), "Bán cá", () => SetTab(true));
             _sellAll = TextButton(rt, new Vector2(744, -82), new Vector2(256, 46), "Bán hết", SellAll).transform.parent.gameObject;
@@ -191,7 +183,6 @@ namespace FishingGame.UI
                   TextAlignmentOptions.Center);
         }
 
-        // ------------------------------------------------------------ nội dung
         private void Row(Sprite icon, string title, string right, Color rightColor, UnityEngine.Events.UnityAction click, System.Action hover)
         {
             var b = MakeButton(_list, Vector2.zero, new Vector2(340, 70), click);

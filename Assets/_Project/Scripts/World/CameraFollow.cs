@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace FishingGame.World
 {
-    /// <summary>
-    /// Camera bám theo người chơi, không đi ra ngoài mép map.
-    /// Bật sắp xếp theo trục Y để người chơi đi sau/trước cây đúng thứ tự.
-    /// </summary>
     [RequireComponent(typeof(Camera))]
     public class CameraFollow : MonoBehaviour
     {

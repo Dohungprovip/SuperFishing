@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace FishingGame.Stats
 {
-    /// <summary>Giữ StatSheet của người chơi và chỉ số gốc chỉnh trong Inspector.</summary>
     public class PlayerStats : MonoBehaviour
     {
         [Serializable]

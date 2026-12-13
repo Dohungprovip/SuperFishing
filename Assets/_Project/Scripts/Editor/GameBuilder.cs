@@ -23,14 +23,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.EditorTools
 {
-    /// <summary>
-    /// Dựng toàn bộ game từ dữ liệu xuất bởi Tools/MapBuilder:
-    ///  - cắt tileset thành sprite + Tile asset (chỉ những ô map dùng)
-    ///  - prefab cây/bụi (Prefabs/World/Objects) và prefab map (Prefabs/World/Maps)
-    ///  - dữ liệu cá, đồ câu, sự kiện mẫu
-    ///  - scene Scenes/Game.unity đã nối sẵn mọi thứ
-    /// Menu: FishingGame > ...  Dòng lệnh: -executeMethod FishingGame.EditorTools.GameBuilder.CommandLineBuild
-    /// </summary>
     public static class GameBuilder
     {
         const string Root = "Assets/_Project";
@@ -44,7 +36,6 @@ namespace FishingGame.EditorTools
         const string Character = "ngu_dan";
         const int TS = 16;
 
-        // ------------------------------------------------------------------ menu
         [MenuItem("FishingGame/1. Import TMP Essentials")]
         public static void ImportTMP()
         {
@@ -54,7 +45,6 @@ namespace FishingGame.EditorTools
             Debug.Log("[GameBuilder] Đã import TMP Essentials");
         }
 
-        /// <summary>true = dựng lại prefab map từ JSON (mất chỉnh sửa tay). false = giữ prefab map đã có.</summary>
         static bool _forceMaps;
 
         [MenuItem("FishingGame/2. Build Everything (giữ map đã sửa tay)")]
@@ -80,6 +70,7 @@ namespace FishingGame.EditorTools
             BuildPropPrefabs();
             var mapPrefabs = BuildMapPrefabs(maps, tiles, objPrefabs);
             SetupPierreShop();
+            SetupVietnameseFont();
             RefreshMapTiles();
             var data = BuildData();
             BuildScene(mapPrefabs, data);
@@ -115,12 +106,11 @@ namespace FishingGame.EditorTools
             BuildWindows();
         }
 
-        /// <summary>Chụp ảnh từng prefab map (đã dựng trong Unity) ra Logs/Shots để kiểm tra.</summary>
         [MenuItem("FishingGame/4. Chụp ảnh các map")]
         public static void CaptureMaps()
         {
             Directory.CreateDirectory("Logs/Shots");
-            EditorSceneManager.OpenScene(Root + "/Scenes/Game.unity");   // không tạo được scene phụ khi đang ở scene chưa lưu
+            EditorSceneManager.OpenScene(Root + "/Scenes/Game.unity");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             foreach (var path in Directory.GetFiles(MapPrefabs, "*.prefab"))
             {
@@ -178,7 +168,6 @@ namespace FishingGame.EditorTools
             BuildWindows();
         }
 
-        // ------------------------------------------------------------------ dữ liệu map
         class MapEntry { public TextAsset file; public MapData data; }
 
         static List<MapEntry> LoadMaps()
@@ -219,7 +208,6 @@ namespace FishingGame.EditorTools
             return imp;
         }
 
-        /// <summary>Cắt mỗi tileset thành sprite 16x16, chỉ những ô các map đang dùng.</summary>
         static void ImportTilesets(List<MapEntry> maps)
         {
             var first = maps[0].data;
@@ -234,7 +222,6 @@ namespace FishingGame.EditorTools
                             if (id >= 0 && id / 10000 == s) used.Add(id % 10000);
 
                 string path = SheetPath(sheet);
-                // cắt MỌI ô không trống của sheet để có đủ tile trong Tile Palette (tự sửa map)
                 var tex = new Texture2D(2, 2);
                 tex.LoadImage(File.ReadAllBytes(path));
                 int rows = tex.height / TS;
@@ -265,8 +252,6 @@ namespace FishingGame.EditorTools
             }
         }
 
-        // Cách cắt bằng imp.spritesheet để ID = 0 cho ô mới, mỗi máy tự sinh một ID khác
-        // -> clone về thì Tile trỏ vào sprite không tồn tại (palette/map trống). Gán ID cố định theo tên ô.
         static void StableSpriteIds(TextureImporter imp)
         {
             var factory = new SpriteDataProviderFactories();
@@ -290,7 +275,6 @@ namespace FishingGame.EditorTools
         const string PropSprites = Root + "/Art/Sprites/Props";
         const string PropPrefabs = Root + "/Prefabs/Props";
 
-        /// <summary>Vật thể cắt nguyên khối (nhà, cây, đá...) -> sprite pivot góc dưới-trái + prefab, để kéo thả đặt lên map.</summary>
         static void BuildPropPrefabs()
         {
             if (!Directory.Exists(PropSprites)) return;
@@ -338,7 +322,6 @@ namespace FishingGame.EditorTools
 
         static void ImportSprites()
         {
-            // cây/bụi: pivot ở đáy giữa để sắp xếp theo gốc cây
             foreach (var path in Directory.GetFiles(ObjSprites, "*.png"))
             {
                 var imp = PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single);
@@ -350,7 +333,6 @@ namespace FishingGame.EditorTools
                 imp.SaveAndReimport();
             }
 
-            // nhân vật: sheet đi bộ 4x4 ô 24x40 (hàng: xuống, phải, lên, trái)
             foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/Characters/x1", "*_walk.png"))
             {
                 string p = path.Replace('\\', '/');
@@ -372,7 +354,6 @@ namespace FishingGame.EditorTools
                 imp.SaveAndReimport();
             }
 
-            // nhân vật: sheet câu cá 9 cột x 2 hàng, ô 48x48 (hàng 1 quay phải, hàng 2 quay trái)
             foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/Characters/x1", "*_fishing.png"))
             {
                 string p = path.Replace('\\', '/');
@@ -403,7 +384,6 @@ namespace FishingGame.EditorTools
             foreach (var path in Directory.GetFiles(Root + "/Art/Menu", "*.png"))
                 PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single).SaveAndReimport();
 
-            // UI pixel-art: 1 pixel ảnh = 3 đơn vị canvas, có viền 9-slice
             var borders = new Dictionary<string, int>
             {
                 ["panel_parchment"] = 10, ["panel_dark"] = 6, ["button"] = 6,
@@ -459,14 +439,12 @@ namespace FishingGame.EditorTools
             }
             finally { AssetDatabase.StopAssetEditing(); }
             AssetDatabase.SaveAssets();
-            // nạp lại sau StopAssetEditing để có tham chiếu ổn định
             var stable = new Dictionary<int, Tile>();
             foreach (var kv in result)
                 stable[kv.Key] = AssetDatabase.LoadAssetAtPath<Tile>(AssetDatabase.GetAssetPath(kv.Value)) ?? kv.Value;
             return stable;
         }
 
-        // ------------------------------------------------------------------ prefab
         static Dictionary<string, GameObject> BuildObjectPrefabs()
         {
             Directory.CreateDirectory(ObjPrefabs);
@@ -510,7 +488,7 @@ namespace FishingGame.EditorTools
             if (t == null) { t = ScriptableObject.CreateInstance<Tile>(); AssetDatabase.CreateAsset(t, path); }
             var sp = White;
             t.sprite = sp; t.color = color;
-            float k = sp != null ? 1f / sp.bounds.size.x : 1f;   // phủ đúng 1 ô
+            float k = sp != null ? 1f / sp.bounds.size.x : 1f;
             t.transform = Matrix4x4.Scale(new Vector3(k, k, 1));
             EditorUtility.SetDirty(t);
             return t;
@@ -523,7 +501,6 @@ namespace FishingGame.EditorTools
 
         const string PalettesDir = Root + "/Art/Palettes";
 
-        /// <summary>Tạo Tile Palette cho từng sheet (đúng bố cục ảnh gốc) + palette dấu Va chạm/Nước.</summary>
         static void BuildPalettes(List<MapEntry> maps, Dictionary<int, Tile> tiles)
         {
             Directory.CreateDirectory(PalettesDir);
@@ -561,7 +538,6 @@ namespace FishingGame.EditorTools
             tm.SetTiles(cells.Select(c => c.Item1).ToArray(), cells.Select(c => c.Item2).ToArray());
             var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
-            // dấu hiệu để Unity nhận prefab này là một Tile Palette
             var gp = ScriptableObject.CreateInstance<GridPalette>();
             gp.name = "Palette Settings";
             gp.cellSizing = GridPalette.CellSizing.Automatic;
@@ -573,10 +549,6 @@ namespace FishingGame.EditorTools
 
         const string ShopArt = Root + "/Art/Shop";
 
-        /// <summary>
-        /// Tiệm Pierre's: cửa vào ở làng + nền trong tiệm + quầy + NPC. Chỉ thêm phần còn thiếu,
-        /// không đụng tới những gì đã sửa tay trong map.
-        /// </summary>
         static void SetupPierreShop()
         {
             var arts = new (string name, Vector2 pivot)[]
@@ -593,7 +565,6 @@ namespace FishingGame.EditorTools
             }
             Sprite Art(string n) => AssetDatabase.LoadAssetAtPath<Sprite>($"{ShopArt}/{n}.png");
 
-            // --- cửa tiệm ở Làng Chài (ô cột 36-37, hàng 24 = hai cánh cửa kính)
             string villagePath = $"{MapPrefabs}/Map_lang.prefab";
             var village = PrefabUtility.LoadPrefabContents(villagePath);
             var view = village.GetComponent<MapView>();
@@ -618,7 +589,6 @@ namespace FishingGame.EditorTools
             }
             PrefabUtility.UnloadPrefabContents(village);
 
-            // --- trong tiệm
             string shopPath = $"{MapPrefabs}/Map_pierre_shop.prefab";
             var shop = PrefabUtility.LoadPrefabContents(shopPath);
             if (shop.transform.Find("Room") == null)
@@ -635,7 +605,6 @@ namespace FishingGame.EditorTools
                     return r;
                 }
                 Add("Room", "interior", Vector3.zero, -30);
-                // quầy và Pierre cùng lớp với người chơi: xếp trước/sau theo trục Y
                 Add("Counter", "counter", new Vector3(42f / 16f, 15f - 92f / 16f, 0), 0);
                 Add("Pierre", "pierre", new Vector3(57f / 16f, 15f - 72f / 16f, 0), 0).gameObject.AddComponent<ShopKeeper>();
                 PrefabUtility.SaveAsPrefabAsset(shop, shopPath);
@@ -643,10 +612,41 @@ namespace FishingGame.EditorTools
             PrefabUtility.UnloadPrefabContents(shop);
         }
 
-        /// <summary>
-        /// Tilemap lưu sẵn sprite của từng ô. Map sửa tay trên máy khác có thể còn giữ ID cũ
-        /// (ô hiện đen), nên làm mới lại từ Tile asset; ô đã vẽ không đổi.
-        /// </summary>
+        static void SetupVietnameseFont()
+        {
+            const string path = Root + "/Art/Fonts/Vietnamese SDF.asset";
+            var main = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            var viet = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(path);
+            if (viet == null)
+            {
+                Directory.CreateDirectory(Root + "/Art/Fonts");
+                var source = AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf");
+                viet = TMPro.TMP_FontAsset.CreateFontAsset(source, 64, 7, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                    1024, 1024, TMPro.AtlasPopulationMode.Dynamic, false);
+                viet.name = "Vietnamese SDF";
+                AssetDatabase.CreateAsset(viet, path);
+                viet.atlasTexture.name = "Vietnamese SDF Atlas";
+                viet.material.name = "Vietnamese SDF Material";
+                AssetDatabase.AddObjectToAsset(viet.atlasTexture, viet);
+                AssetDatabase.AddObjectToAsset(viet.material, viet);
+
+                const string lower = "àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ";
+                var chars = lower + lower.ToUpperInvariant() + "·–—…’‘“”×→←↑↓";
+                chars = new string(chars.Where(c => !main.HasCharacter(c)).ToArray());
+                if (!viet.TryAddCharacters(chars, out string left))
+                    Debug.LogWarning("[GameBuilder] Font không có các ký tự: " + left);
+                viet.atlasPopulationMode = TMPro.AtlasPopulationMode.Static;
+                EditorUtility.SetDirty(viet);
+            }
+            if (main.fallbackFontAssetTable == null) main.fallbackFontAssetTable = new List<TMPro.TMP_FontAsset>();
+            if (!main.fallbackFontAssetTable.Contains(viet))
+            {
+                main.fallbackFontAssetTable.Insert(0, viet);
+                EditorUtility.SetDirty(main);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         static void RefreshMapTiles()
         {
             foreach (var file in Directory.GetFiles(MapPrefabs, "*.prefab"))
@@ -691,7 +691,7 @@ namespace FishingGame.EditorTools
                 var oldView = old != null ? old.GetComponent<MapView>() : null;
                 if (!_forceMaps && oldView != null && !string.IsNullOrEmpty(oldView.Id))
                 {
-                    result.Add(oldView);   // giữ nguyên bản đã sửa tay
+                    result.Add(oldView);
                     continue;
                 }
                 var root = new GameObject("Map_" + m.id);
@@ -724,15 +724,12 @@ namespace FishingGame.EditorTools
                     {
                         if (!objects.TryGetValue(o.prefab, out var prefab)) continue;
                         var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, objRoot.transform);
-                        // gốc cây (đáy giữa khung) trong toạ độ map: hàng 0 ở trên cùng
                         inst.transform.localPosition = new Vector3(o.x + o.w * 0.5f, m.height - (o.y + o.h), 0f);
                     }
 
-                // --- lớp va chạm / nước (tilemap đánh dấu, sửa tay được)
                 var colTm = MarkerTilemap(root.transform, "Collision", 50, CollisionMarker, m.collision, m);
                 var watTm = MarkerTilemap(root.transform, "Water", 49, WaterMarker, m.water, m);
 
-                // --- cổng chuyển map + điểm xuất hiện
                 var portalsRoot = new GameObject("Portals").transform;
                 portalsRoot.SetParent(root.transform, false);
                 if (m.portals != null)
@@ -762,7 +759,6 @@ namespace FishingGame.EditorTools
             return result;
         }
 
-        // ------------------------------------------------------------------ dữ liệu game mẫu
         class GameData
         {
             public List<FishData> fish = new();
@@ -781,9 +777,6 @@ namespace FishingGame.EditorTools
         static readonly string[] Sea = { "bai_bien_1", "bai_bien_2", "bai_bien_3", "bai_bien_4" };
         static readonly string[] Fresh = { "lang", "duong_noi", "loi_di_a", "loi_di_b" };
 
-        // 20 loài cá mới (sprite fish_31..50), dựa trên cơ chế cá của Stardew Valley:
-        // độ khó 1-100, kiểu bơi (Smooth/Mixed/Dart/Sinker/Floater), độ hiếm, nơi sống, cỡ cá.
-        // Cột: tên, mô tả, độ khó, kiểu bơi, độ hiếm, trọng số, giá, nơi sống, Luck tối thiểu, cm tối thiểu/tối đa
         struct NewFish
         {
             public string name, desc; public int diff; public FishMovement move; public Rarity rarity;
@@ -886,7 +879,6 @@ namespace FishingGame.EditorTools
             d.equipment.Add(Equip("day_cuoc", "Dây cước", EquipmentSlot.Line, new StatModifier(StatType.EscapeResist, ModifierType.Flat, 0.15f)));
             d.equipment.Add(Equip("moi_giun", "Mồi giun", EquipmentSlot.Bait, new StatModifier(StatType.CatchRate, ModifierType.Percent, 0.1f)));
             d.equipment.Add(Equip("phao_go", "Phao gỗ", EquipmentSlot.Bobber, new StatModifier(StatType.BarSize, ModifierType.Flat, 0.03f)));
-            // 4 lưỡi câu (sprite lấy từ Fish ST): mỗi cái một kiểu hỗ trợ như đồ câu Stardew
             d.equipment.Add(EquipDesc("hook_sat", "Lưỡi sắt có ngạnh", "Ngạnh giữ cá chắc hơn: cá ra khỏi thanh ít bị tụt tiến trình.", EquipmentSlot.Hook,
                 new StatModifier(StatType.EscapeResist, ModifierType.Flat, 0.15f), new StatModifier(StatType.BarSize, ModifierType.Flat, 0.02f)));
             d.equipment.Add(EquipDesc("hook_phao", "Lưỡi phao bẫy", "Phao xanh làm cá bơi chậm lại một chút.", EquipmentSlot.Hook,
@@ -896,7 +888,6 @@ namespace FishingGame.EditorTools
             d.equipment.Add(EquipDesc("hook_moi", "Mồi giả xoay", "Mồi giả lấp lánh: thanh tiến trình đầy nhanh hơn khi cá nằm trong thanh.", EquipmentSlot.Hook,
                 new StatModifier(StatType.CatchRate, ModifierType.Percent, 0.2f)));
 
-            // giá + số lần quăng của món có sẵn (mồi giun: 20 lần đầu tiên, gói bán 10 lần)
             void Cost(EquipmentData e, int price, int stack = 0, string desc = null)
             {
                 e.price = price; e.startStack = stack;
@@ -908,8 +899,6 @@ namespace FishingGame.EditorTools
             Cost(d.equipment[2], 15, 20, "Giun đất tươi. Khởi đầu có 20 lần quăng.");
             Cost(d.equipment[3], 0, 0, "Phao gỗ nhỏ, nổi ổn định.");
 
-            // ---- đồ câu bán ở cửa hàng: mỗi loại thêm 3 món (cùng món có sẵn = 4 món)
-            // Dây: độ bền (LineStrength) là "máu" của dây khi cá giằng; dây tốt chịu được cá khó hơn.
             EquipmentData Shop(string id, string name, string desc, EquipmentSlot slot, int price, int stack, params StatModifier[] mods)
             {
                 var e = EquipDesc(id, name, desc, slot, mods);
@@ -964,7 +953,6 @@ namespace FishingGame.EditorTools
             return d;
         }
 
-        // ------------------------------------------------------------------ scene
         static void Set(Object target, string field, object value)
         {
             var so = new SerializedObject(target);
@@ -1049,7 +1037,6 @@ namespace FishingGame.EditorTools
             Directory.CreateDirectory(Root + "/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // --- thế giới
             var world = new GameObject("World");
             var mapManager = world.AddComponent<MapManager>();
 
@@ -1085,7 +1072,6 @@ namespace FishingGame.EditorTools
             Set(follow, "target", player.transform);
             Set(follow, "map", mapManager);
 
-            // --- hệ thống câu cá
             var sys = new GameObject("FishingSystems");
             var stats = sys.AddComponent<PlayerStats>();
             var loadout = sys.AddComponent<EquipmentLoadout>();
@@ -1113,7 +1099,6 @@ namespace FishingGame.EditorTools
             Set(fishing, "energy", energy);
             Set(fishing, "loadout", loadout);
 
-            // balo: dữ liệu (cá + đồ câu đang có). Trang bị đang dùng ở EquipmentLoadout.
             var backpack = sys.AddComponent<Backpack>();
             Set(backpack, "fishing", fishing);
             Set(backpack, "ownedEquipment", data.equipment);
@@ -1121,7 +1106,6 @@ namespace FishingGame.EditorTools
             Set(fishing, "backpack", backpack);
             Set(loadout, "backpack", backpack);
 
-            // --- UI
             var es = new GameObject("EventSystem");
             es.AddComponent<EventSystem>();
             es.AddComponent<StandaloneInputModule>();
@@ -1136,11 +1120,9 @@ namespace FishingGame.EditorTools
             canvasGo.AddComponent<GraphicRaycaster>();
             var ct = canvasGo.transform;
 
-            // ---- phong cách: khung gỗ + giấy da pixel-art (Art/UI), chữ nâu đậm trên giấy, kem trên gỗ
             var cream = new Color(1f, 0.94f, 0.76f);
             var ink = new Color(0.24f, 0.14f, 0.06f);
 
-            // HUD: tấm biển tên map (trái) + tấm gợi ý (giữa)
             var top = UI("HUD", ct, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var mapPlaque = UI("MapPlaque", top, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -16), new Vector2(330, 54));
             Sliced(mapPlaque, "panel_dark", Color.white);
@@ -1159,7 +1141,6 @@ namespace FishingGame.EditorTools
             Set(hud, "mapText", mapLabel);
             Set(hud, "hintText", hint);
 
-            // bảng chỉ số (giấy da, góc dưới-trái)
             var statsPanel = UI("Stats", ct, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 16), new Vector2(270, 390));
             Sliced(statsPanel, "panel_parchment", Color.white);
             var statsTitle = Text(UI("Title", statsPanel, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(-60, 34)),
@@ -1175,7 +1156,6 @@ namespace FishingGame.EditorTools
             Set(statsUI, "text", statsText);
             Set(statsUI, "buttonSprite", UiSprite("button"));
 
-            // mini-game: khung giấy da bên phải; nước + thanh xanh trong khung gỗ; cột tiến trình bên cạnh
             var mgRoot = UI("Minigame", ct, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(210, 560));
             Sliced(mgRoot, "panel_parchment", Color.white);
             var fishName = Text(UI("FishName", mgRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(-50, 36)),
@@ -1208,7 +1188,6 @@ namespace FishingGame.EditorTools
             Set(mgUI, "progressFill", progFill);
             Set(mgUI, "nameText", fishName);
 
-            // thẻ sự kiện: giấy da lớn giữa màn hình
             var evRoot = UI("EventPopup", ct, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-70, 0), new Vector2(600, 450));
             Sliced(evRoot, "panel_parchment", Color.white);
             var title = Text(UI("Title", evRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(-80, 52)),
@@ -1232,7 +1211,6 @@ namespace FishingGame.EditorTools
             Set(evUI, "choiceContainer", choices);
             Set(evUI, "choiceButtonPrefab", ChoiceButtonPrefab());
 
-            // balo (phím B / I): giao diện tự dựng khi chạy, nằm dưới Canvas
             var bars = canvasGo.AddComponent<ResourceBarsUI>();
             Set(bars, "energy", energy);
             Set(bars, "minigame", minigame);
@@ -1241,7 +1219,6 @@ namespace FishingGame.EditorTools
             Set(bars, "darkSprite", UiSprite("panel_dark"));
             Set(bars, "whiteSprite", White);
 
-            // âm thanh + màn hình chính / menu Esc
             AudioClip Clip(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/{n}.wav");
             var audio = sys.AddComponent<AudioManager>();
             Set(audio, "fishing", fishing);

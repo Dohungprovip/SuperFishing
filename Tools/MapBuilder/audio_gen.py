@@ -1,5 +1,3 @@
-"""Tổng hợp nhạc nền + hiệu ứng kiểu chiptune (tự sáng tác) -> Assets/_Project/Audio/*.wav
-Chạy: python audio_gen.py"""
 import os, wave
 import numpy as np
 
@@ -32,7 +30,7 @@ def put(buf, at, sig):
     i = int(SR * at)
     end = min(len(buf), i + len(sig))
     buf[i:end] += sig[:end - i]
-    rest = len(sig) - (end - i)          # đuôi tràn thì vòng về đầu để loop liền mạch
+    rest = len(sig) - (end - i)
     if rest > 0:
         buf[:rest] += sig[end - i:]
 
@@ -52,7 +50,7 @@ def song(name, bpm, chords, melody, lead='square', lead_vol=0.14):
         t0 = bar * 4 * beat
         put(buf, t0, tone(midi(ch[0] - 12), beat * 1.8, 'tri', 0.28))
         put(buf, t0 + 2 * beat, tone(midi(ch[0] - 12 + 7), beat * 1.8, 'tri', 0.22))
-        for k, step in enumerate([0, 1, 2, 1, 0, 1, 2, 1]):   # rải hợp âm
+        for k, step in enumerate([0, 1, 2, 1, 0, 1, 2, 1]):
             put(buf, t0 + k * beat / 2, tone(midi(ch[step]), beat * 0.55, 'sine', 0.11, release=0.2))
         at = t0
         for note, beats in melody[bar % len(melody)]:
@@ -64,12 +62,10 @@ def song(name, bpm, chords, melody, lead='square', lead_vol=0.14):
 
 C, G, Am, F, Dm, Em = [60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 55, 59]
 
-# menu chính: chậm, ấm
 song('music_title', 84, [C, G, Am, F, C, Em, F, G],
      [[(76, 1.5), (79, .5), (84, 2)], [(83, 1), (79, 1), (74, 2)], [(76, 1), (81, 1), (84, 1), (83, 1)], [(81, 3), (0, 1)],
       [(79, 1.5), (76, .5), (72, 2)], [(71, 1), (76, 1), (79, 2)], [(81, 1), (79, 1), (77, 1), (76, 1)], [(74, 3), (0, 1)]],
      lead='tri', lead_vol=0.24)
-# trong game: thư thả bên bờ nước
 song('music_game', 96, [F, C, Dm, Am, F, C, G, C],
      [[(72, .5), (0, .5), (77, 1), (81, 2)], [(79, 1), (76, 1), (72, 2)], [(74, .5), (77, .5), (81, 1), (77, 2)], [(76, 2), (0, 2)],
       [(81, 1), (79, .5), (77, .5), (72, 2)], [(76, 1), (79, 1), (84, 2)], [(83, 1), (81, .5), (79, .5), (74, 2)], [(72, 2), (0, 2)]],

@@ -4,10 +4,6 @@ using UnityEngine.UI;
 
 namespace FishingGame.UI
 {
-    /// <summary>
-    /// Vẽ mini-game: track là khung dọc, bar và fishIcon là con của track (anchor dưới-giữa).
-    /// progressFill là Image kiểu Filled / Vertical.
-    /// </summary>
     public class FishingMinigameUI : MonoBehaviour
     {
         [SerializeField] private FishingMinigame minigame;
@@ -59,12 +55,11 @@ namespace FishingGame.UI
             if (progressFill != null)
             {
                 progressFill.fillAmount = minigame.Progress;
-                float p = minigame.Progress;   // đỏ -> vàng -> xanh
+                float p = minigame.Progress;
                 progressFill.color = p < 0.5f
                     ? Color.Lerp(new Color(0.9f, 0.25f, 0.2f), new Color(0.98f, 0.8f, 0.2f), p * 2f)
                     : Color.Lerp(new Color(0.98f, 0.8f, 0.2f), new Color(0.35f, 0.9f, 0.3f), (p - 0.5f) * 2f);
             }
-            // cá nhún nhẹ cho sinh động, to hơn một chút khi đang nằm trong thanh
             float wob = 1f + Mathf.Sin(Time.time * 12f) * (minigame.FishInBar ? 0.06f : 0.1f);
             fishIcon.localScale = new Vector3(wob, 2f - wob, 1f);
         }

@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace FishingGame.World
 {
-    /// <summary>
-    /// Cổng chuyển map. Vị trí (localPosition) là góc DƯỚI-TRÁI của vùng cổng, size tính bằng ô.
-    /// Đi vào vùng này sẽ sang map "target", xuất hiện ở điểm tên "spawn".
-    /// </summary>
     public class MapPortalZone : MonoBehaviour
     {
         public string target;

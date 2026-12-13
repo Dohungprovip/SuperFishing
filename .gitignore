@@ -18,7 +18,6 @@
 *.aab
 crashlytics-buildid.txt
 
-# Unity / IDE sinh tự động
 *.csproj
 *.sln
 .vsconfig
