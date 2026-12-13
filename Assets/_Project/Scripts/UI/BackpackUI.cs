@@ -80,8 +80,12 @@ namespace FishingGame.UI
             if (loadout != null) loadout.OnLoadoutChanged -= Refresh;
         }
 
+        /// <summary>Khung hình balo vừa đóng bằng Esc: menu tạm dừng bỏ qua phím Esc đó.</summary>
+        public static int ClosedFrame { get; private set; } = -1;
+
         private void Update()
         {
+            if (GameMenuUI.IsOpen) return;
             if (Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.I)) SetOpen(!Backpack.IsOpen);
             else if (Backpack.IsOpen && Input.GetKeyDown(KeyCode.Escape)) SetOpen(false);
         }
@@ -96,6 +100,7 @@ namespace FishingGame.UI
 
         private void SetOpen(bool open)
         {
+            if (!open && Backpack.IsOpen) ClosedFrame = Time.frameCount;
             Backpack.IsOpen = open;
             _root.SetActive(open);
             if (open) { _root.transform.SetAsLastSibling(); Refresh(); }
@@ -222,7 +227,7 @@ namespace FishingGame.UI
                 normalColor = Color.white, highlightedColor = new Color(1.18f, 1.12f, 0.95f), pressedColor = new Color(0.78f, 0.72f, 0.62f),
                 selectedColor = Color.white, disabledColor = Color.gray, colorMultiplier = 1f, fadeDuration = 0.05f,
             };
-            btn.onClick.AddListener(onClick);
+            btn.onClick.AddListener(() => { FishingGame.Core.AudioManager.Click(); onClick(); });
             float textLeft = 10;
             if (icon != null)
             {

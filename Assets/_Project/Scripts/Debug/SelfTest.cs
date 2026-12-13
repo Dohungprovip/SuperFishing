@@ -23,6 +23,16 @@ namespace FishingGame.DevTools
             System.IO.Directory.CreateDirectory(dir);
             void Shot(string n) => ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, n + ".png"));
 
+            var menu = FindObjectOfType<FishingGame.UI.GameMenuUI>();
+            yield return new WaitForSecondsRealtime(1.5f);
+            Shot("m1_title");
+            yield return new WaitForSecondsRealtime(0.4f);
+            menu.OpenSettings();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Shot("m2_volume");
+            yield return new WaitForSecondsRealtime(0.4f);
+            menu.StartGame();
+
             var map = FindObjectOfType<MapManager>();
             var player = FindObjectOfType<TopDownPlayer>();
             var fishing = FindObjectOfType<FishingController>();
@@ -73,6 +83,12 @@ namespace FishingGame.DevTools
             FindObjectOfType<FishingGame.UI.BackpackUI>().OpenShop();
             yield return new WaitForSeconds(0.5f);
             Shot("8_shop");
+            yield return new WaitForSeconds(0.3f);
+            FindObjectOfType<FishingGame.UI.BackpackUI>().Toggle();
+            menu.OpenPause();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Shot("m3_pause");
+            yield return new WaitForSecondsRealtime(0.4f);
             Debug.Log("SELFTEST_DONE");
             Application.Quit();
         }

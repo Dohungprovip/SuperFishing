@@ -373,6 +373,9 @@ namespace FishingGame.EditorTools
                 foreach (var path in Directory.GetFiles(Root + "/Art/Sprites/" + dir, "*.png"))
                     PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single).SaveAndReimport();
 
+            foreach (var path in Directory.GetFiles(Root + "/Art/Menu", "*.png"))
+                PixelImporter(path.Replace('\\', '/'), SpriteImportMode.Single).SaveAndReimport();
+
             // UI pixel-art: 1 pixel ảnh = 3 đơn vị canvas, có viền 9-slice
             var borders = new Dictionary<string, int>
             {
@@ -1119,6 +1122,30 @@ namespace FishingGame.EditorTools
             Set(bars, "loadout", loadout);
             Set(bars, "darkSprite", UiSprite("panel_dark"));
             Set(bars, "whiteSprite", White);
+
+            // âm thanh + màn hình chính / menu Esc
+            AudioClip Clip(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/{n}.wav");
+            var audio = sys.AddComponent<AudioManager>();
+            Set(audio, "fishing", fishing);
+            Set(audio, "titleMusic", Clip("music_title"));
+            Set(audio, "gameMusic", Clip("music_game"));
+            Set(audio, "click", Clip("sfx_click"));
+            Set(audio, "cast", Clip("sfx_cast"));
+            Set(audio, "bite", Clip("sfx_bite"));
+            Set(audio, "caughtFish", Clip("sfx_catch"));
+            Set(audio, "lostFish", Clip("sfx_fail"));
+
+            Sprite MenuArt(string n) => AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/Menu/{n}.png");
+            var menu = new GameObject("GameMenu").AddComponent<GameMenuUI>();
+            Set(menu, "background", MenuArt("bg"));
+            Set(menu, "cloud", MenuArt("cloud"));
+            Set(menu, "logo", MenuArt("logo"));
+            Set(menu, "panelSprite", UiSprite("panel_parchment"));
+            Set(menu, "darkSprite", UiSprite("panel_dark"));
+            Set(menu, "buttonSprite", UiSprite("button"));
+            Set(menu, "dividerSprite", UiSprite("divider"));
+            Set(menu, "frameSprite", UiSprite("progress_frame"));
+            Set(menu, "whiteSprite", White);
 
             var bagUI = canvasGo.AddComponent<BackpackUI>();
             Set(bagUI, "backpack", backpack);

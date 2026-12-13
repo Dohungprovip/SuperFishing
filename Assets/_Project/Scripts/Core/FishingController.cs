@@ -73,6 +73,7 @@ namespace FishingGame.Core
         private void Update()
         {
             if (FishingGame.Inventory.Backpack.IsOpen) return;   // đang mở balo
+            if (FishingGame.UI.GameMenuUI.IsOpen) return;        // đang ở menu
             bool pressed = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
             if (!pressed) return;
 

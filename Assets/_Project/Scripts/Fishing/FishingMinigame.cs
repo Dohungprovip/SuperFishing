@@ -74,7 +74,7 @@ namespace FishingGame.Fishing
 
         private void Update()
         {
-            if (!IsRunning || IsPaused) return;
+            if (!IsRunning || IsPaused || Time.timeScale <= 0f) return;
             float dt = Time.deltaTime;
             bool holding = Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space);
             if (energy != null && holding)
